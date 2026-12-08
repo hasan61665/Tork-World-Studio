@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p app/src/main/assets/licenses
           cp node_modules/three/LICENSE app/src/main/assets/licenses/three.txt
-          for pkg in polygon-clipping splaytree robust-predicates; do
+          for pkg in clipper-lib; do
             for f in node_modules/$pkg/LICENSE*; do if [ -f "$f" ]; then cp "$f" "app/src/main/assets/licenses/$pkg-$(basename "$f").txt"; fi; done
           done
       - uses: actions/setup-java@v4
@@ -66,8 +66,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.5.0 >/dev/null 2>&1; then
-            gh release upload v0.5.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.5.1 >/dev/null 2>&1; then
+            gh release upload v0.5.1 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.5.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.5" --notes "Experimental Android build. Metric facade modules, connected road polygons, clipped sidewalks and terrain-aligned road mesh. Offline HTML region export retained. Real device testing required." --prerelease
+            gh release create v0.5.1 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.5.1" --notes "Experimental Android build. Integer road clipping, dense city recovery, uncapped modular window facades, dedicated exterior wall photos. Offline HTML region export retained. Real device testing required." --prerelease
           fi

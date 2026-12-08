@@ -45,6 +45,11 @@ def poly(key,asset,normal=True):
                 raise RuntimeError("Required photograph could not be downloaded: "+asset) from error
 for k,a in [("asphalt","asphalt_02"),("walk","concrete_pavement"),("grass","leafy_grass"),("urban","dirty_concrete"),("roof","roof_tiles"),("roof2","grey_roof_tiles"),("roof3","dirty_concrete"),("brick","large_red_bricks")]:
     poly(k,a,normal=k not in ("roof2","roof3","brick"))
+# Exterior wall scan, distinct from ground material. Real brick is the fallback.
+try:
+    poly("plaster","painted_plaster_wall",normal=False)
+except Exception as e:
+    print("Optional plaster scan unavailable; using real brick:",e,flush=True)
 # Individual CC0 photographic openings; full building photographs are no longer stretched onto arbitrary walls.
 def opening(key,name,source):
     for host in ["https://opengameart.org","https://lpc.opengameart.org"]:

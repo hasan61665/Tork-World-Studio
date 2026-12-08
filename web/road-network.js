@@ -1,4 +1,4 @@
-import pc from 'polygon-clipping';
+import * as pc from './integer-polygons.js';
 import {points,ring,roadWidth,inside} from './geo.js';
 export const ROAD_CELL=100,GROUND_STEP=25;
 const snap=v=>Math.round(v*1000)/1000;
@@ -11,7 +11,7 @@ const diff=(a,b)=>!a.length||!b.length?a:pc.difference(a,b);
 const intersect=(a,b)=>a.length?pc.intersection(a,b):[];
 export function inMulti(x,z,polys){for(const p of polys){if(inside(x,z,p[0])&&!p.slice(1).some(r=>inside(x,z,r)))return true}return false}
 export function buildRoads(p){
- const r=p.radius,bins=new Map(),roads=[],excluded={elevated:0,conflicts:0};let markers=[];
+ const r=p.radius,bins=new Map(),roads=[],excluded={elevated:0,conflicts:0,recovered:0,skipped:0};let markers=[];
  function put(kind,poly){if(!poly||poly[0].length<4)return;const [a,b,c,d]=bbox(poly[0]);for(let i=Math.max(Math.floor(-r/ROAD_CELL),Math.floor(a/ROAD_CELL));i<=Math.min(Math.floor((r-1e-6)/ROAD_CELL),Math.floor(c/ROAD_CELL));i++)for(let j=Math.max(Math.floor(-r/ROAD_CELL),Math.floor(b/ROAD_CELL));j<=Math.min(Math.floor((r-1e-6)/ROAD_CELL),Math.floor(d/ROAD_CELL));j++){let key=i+':'+j,v=bins.get(key);if(!v){v={i,j,road:[],outer:[],path:[],building:[],line:[]};bins.set(key,v)}v[kind].push(poly)}}
  const foot=new Set(['footway','path','pedestrian','steps','cycleway','bridleway']);
  const nodes=new Map(),key=q=>Math.round(q[0]*2)+':'+Math.round(q[1]*2);
@@ -35,10 +35,20 @@ export function buildRoads(p){
  for(const [key,b] of bins){if(!b.road.length&&!b.path.length&&!b.outer.length)continue;let x=Math.max(-r,b.i*ROAD_CELL),z=Math.max(-r,b.j*ROAD_CELL),X=Math.min(r,(b.i+1)*ROAD_CELL),Z=Math.min(r,(b.j+1)*ROAD_CELL),clip=rect(x,z,X,Z);
  // Clip each input first; a bounded, deterministic local union avoids whole-city boolean operations.
  const clipped=list=>unite(list.map(v=>intersect(v,clip)).filter(v=>v.length));
+ try{
  const buildings=clipped(b.building),raw=clipped(b.road);
  if(raw.length&&buildings.length&&pc.intersection(raw,buildings).length)excluded.conflicts++;
  const asphalt=diff(raw,buildings),walk=diff(diff(clipped([...b.outer,...b.path]),raw),buildings),line=intersect(clipped(b.line),asphalt);
  cells.set(key,{x,z,X,Z,asphalt,walk,line});
+ }catch(error){
+  // A malformed individual footprint must not prevent the entire city opening.
+  // Recover each road independently, still subtracting valid building footprints.
+  excluded.recovered++;let buildings=[];for(const p of b.building){try{buildings=pc.union(buildings,pc.intersection(p,clip))}catch(e){excluded.skipped++}}
+  let asphalt=[],walk=[],line=[];
+  for(const p of b.road){try{asphalt=pc.union(asphalt,diff(pc.intersection(p,clip),buildings))}catch(e){excluded.skipped++}}
+  for(const p of [...b.outer,...b.path]){try{walk=pc.union(walk,diff(diff(pc.intersection(p,clip),asphalt),buildings))}catch(e){excluded.skipped++}}
+  cells.set(key,{x,z,X,Z,asphalt,walk,line});
+ }
  }
  const at=(x,z)=>cells.get(Math.floor(x/ROAD_CELL)+':'+Math.floor(z/ROAD_CELL));
  const isWalk=(x,z)=>{let c=at(x,z);return !!c&&inMulti(x,z,c.walk)};
