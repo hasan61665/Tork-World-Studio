@@ -4,6 +4,7 @@ import {photoImage} from './photos.js';
 import {buildRoads,terrainSampler,splitTriangle,surfaceHeight} from './road-network.js';
 import {classifyBuilding,facadePlan,palette} from './city-facades.js';
 import {wallRuns,area,streetIndex,entranceEdge} from './citygen-geometry.js';
+import {resolveVolumes,isBuilding,bottomHeight,volumeHeight,roofPlan} from './city-layout.js';
 import {makeFacadeCache} from './facade-textures.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function random(seed){let n=seed>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}}
@@ -15,6 +16,7 @@ function texture(kind,variant=0,quality='balanced',normal=false){const key=(kind
 function material(kind,i=0,quality='balanced'){const map=texture(kind,i,quality),key=(kind==='wall'?'wall'+i:kind)+'_normal',normalMap=quality!=='low'&&photoImage(key)?texture(kind,i,quality,true):null;return new T.MeshStandardMaterial({map,normalMap,normalScale:new T.Vector2(.65,.65),roughness:kind==='water'?.48:.92,metalness:0,side:T.DoubleSide})}
 
 export function makeWorld(p,quality='balanced'){
+ p=resolveVolumes(p);
  const r=p.radius,group=new T.Group();group.name=p.name;group.userData={attribution:'© OpenStreetMap contributors — ODbL; https://www.openstreetmap.org/copyright. Terrain: Copernicus DEM via Open-Meteo, if available.',coordinates:[p.lat,p.lon],radius:r};
  const mats={};for(const kind of ['grass','asphalt','walk','urban','roof','roof2','roof3','brick','water','trunk','leaf'])mats[kind]=material(kind,0,quality);
  // Dedicated exterior wall photography, independent from ground.
@@ -31,7 +33,7 @@ export function makeWorld(p,quality='balanced'){
  const urbanCells=new Set();for(const e of p.osm.elements){if(e.type!=='way'||!e.tags?.building||e.tags.building==='no')continue;const q=points(e,p);if(!q.length)continue;let x=q[0][0],z=q[0][1];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)urbanCells.add((Math.floor(x/40)+a)+':'+(Math.floor(z/40)+b));}
  const cell=50,chunk=150;
  const terrain=terrainSampler(r,(x,z)=>elevation(p,x,z)),h=terrain.h,network=buildRoads(p);
- roads.push(...network.roads);group.userData.roadDiagnostics=network.excluded;const nearStreet=streetIndex(roads);
+ roads.push(...network.roads);group.userData.roadDiagnostics=network.excluded;group.userData.cityDiagnostics=p.cityDiagnostics;const nearStreet=streetIndex(roads);
  function addTri(kind,a,b,c,uv,center){const key=kind+':'+Math.floor(center[0]/chunk)+':'+Math.floor(center[1]/chunk);let v=batches.get(key);if(!v){v={kind,pos:[],uv:[]};batches.set(key,v)}v.pos.push(...a,...b,...c);v.uv.push(...uv)}
  function quad(kind,a,b,c,d,uv,center){addTri(kind,a,b,c,[...uv[0],...uv[1],...uv[2]],center);addTri(kind,a,c,d,[...uv[0],...uv[2],...uv[3]],center)}
  function polygon(kind,pts,alt,scale,center){if(pts.length<3)return;let v=pts.map(q=>new T.Vector2(...q));let tris=T.ShapeUtils.triangulateShape(v,[]);for(const t of tris){const a=pts[t[0]],b=pts[t[1]],c=pts[t[2]];let vv=[a,b,c];const cross=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);if(cross>0)vv=[a,c,b];addTri(kind,...vv.map(q=>[q[0],alt(q),q[1]]),vv.flatMap(q=>[q[0]/scale,q[1]/scale]),center)}}
@@ -62,10 +64,18 @@ export function makeWorld(p,quality='balanced'){
  const rad=ht*.34;for(let k=0;k<7;k++){const a=k*Math.PI*2/7,b=(k+1)*Math.PI*2/7,A=[x+Math.cos(a)*rad,ground+ht*.6,z+Math.sin(a)*rad],B=[x+Math.cos(b)*rad,ground+ht*.6,z+Math.sin(b)*rad];addTri('leaf',A,B,[x,ground+ht,z],[0,0,1,0,.5,1],c);addTri('leaf',B,A,[x,ground+ht*.28,z],[1,0,0,0,.5,1],c)}}
  const step=terrain.step;for(let j=0;j<terrain.n;j++)for(let i=0;i<terrain.n;i++){let x=-r+i*step,z=-r+j*step,X=-r+(i+1)*step,Z=-r+(j+1)*step;let q=[[x,z],[x,Z],[X,Z],[X,z]];quad(urbanCells.has(Math.floor((x+X)/80)+':'+Math.floor((z+Z)/80))?'urban':'grass',...q.map(v=>[v[0],h(...v),v[1]]),q.map(v=>[v[0]/3,v[1]/3]),[x,z])}
  for(const e of p.osm.elements){const t=e.tags||{};if(e.type==='node'&&t.natural==='tree'){let q=local(e.lat,e.lon,p);if(Math.abs(q[0])<=r&&Math.abs(q[1])<=r)tree(...q,e.id);continue}if(e.type!=='way')continue;let a=points(e,p);if(a.length<2||a.length>1800)continue;let b=bbox(a);if(b[2]<-r||b[0]>r||b[3]<-r||b[1]>r||b[2]-b[0]>r*4||b[3]-b[1]>r*4)continue;
- if(t.building&&t.building!=='no'){a=ring(a);if(a.length<3)continue;const c=center(a);let samples=[];for(let i=0;i<a.length;i++){let u=a[i],v=a[(i+1)%a.length],l=Math.hypot(v[0]-u[0],v[1]-u[1]),n=Math.max(1,Math.ceil(l/5));for(let j=0;j<=n;j++)samples.push(h(u[0]+(v[0]-u[0])*j/n,u[1]+(v[1]-u[1])*j/n));}
- const base=Math.max(...samples)+.10,foundation=Math.min(...samples)-.35,top=base+height(t),info=classifyBuilding(t,a,top-base,e.id),kind=info.mat==='brick'?'brick':info.mat==='plaster'?'wall'+info.colorIndex:'shell'+info.mat,roofKind=t['roof:material']==='roof_tiles'||t.building==='house'?'roof':t['roof:material']==='metal'?'roof2':'roof3';
- polygon(roofKind,a,()=>top,2.5,c);for(let i=0;i<a.length;i++){let u=a[i],v=a[(i+1)%a.length],len=Math.hypot(v[0]-u[0],v[1]-u[1]);if(len<.05)continue;let scale=kind==='brick'?2:2.5;quad(kind,[u[0],foundation,u[1]],[v[0],foundation,v[1]],[v[0],top,v[1]],[u[0],top,u[1]],[[0,(foundation-base)/scale],[len/scale,(foundation-base)/scale],[len/scale,(top-base)/scale],[0,(top-base)/scale]],c);}const runs=wallRuns(a),orientation=area(runs)>=0?1:-1,entrance=entranceEdge(runs,nearStreet);for(let i=0;i<runs.length;i++)facadeDetails(runs[i],runs[(i+1)%runs.length],c,base,top,t,i===entrance,orientation,info);indexSolid(a,b);buildings.push(a);features++;continue}
- if(t.highway){features++;continue}
+ if(isBuilding(t)){a=ring(a);if(a.length<3)continue;const c=center(a),datum=e._cityDatum?ring(points({geometry:e._cityDatum},p)):a,low=bottomHeight(t);let samples=[];
+ for(let i=0;i<datum.length;i++){let u=datum[i],v=datum[(i+1)%datum.length],l=Math.hypot(v[0]-u[0],v[1]-u[1]),n=Math.max(1,Math.ceil(l/5));for(let j=0;j<=n;j++)samples.push(h(u[0]+(v[0]-u[0])*j/n,u[1]+(v[1]-u[1])*j/n));}
+ if(!samples.length)continue;
+ const ground=Math.max(...samples)+.10,base=ground+low,foundation=low>.05?base:Math.min(...samples)-.35,total=volumeHeight(t)-low,roof=roofPlan(a,t,total),top=base+total-(roof?.height||0),info=classifyBuilding(t,a,top-base,e.id),kind=info.mat==='brick'?'brick':info.mat==='plaster'?'wall'+info.colorIndex:'shell'+info.mat,roofKind=t['roof:material']==='roof_tiles'||t.building==='house'||roof&&t['roof:material']!=='metal'?'roof':t['roof:material']==='metal'?'roof2':'roof3';
+ if(top<=base+.05)continue;
+ if(!roof)polygon(roofKind,a,()=>top,2.5,c);
+ else{const emitRoof=(mat,face,up)=>{for(let j=1;j+1<face.length;j++){let q=[face[0],face[j],face[j+1]].map(v=>[v[0],v[1]+top,v[2]]),A=new T.Vector3().fromArray(q[1]).sub(new T.Vector3().fromArray(q[0])),B=new T.Vector3().fromArray(q[2]).sub(new T.Vector3().fromArray(q[0])),normal=A.cross(B);if(normal.lengthSq()<1e-10)continue;if(up&&normal.y<0)[q[1],q[2]]=[q[2],q[1]];let uv=up?q.flatMap(v=>[v[0]/2.5,v[2]/2.5]):q.flatMap(v=>[Math.abs(normal.x)>Math.abs(normal.z)?v[2]/2.5:v[0]/2.5,(v[1]-base)/2.5]);addTri(mat,...q,uv,c)}};for(let face of roof.faces)emitRoof(roofKind,face,true);for(let face of roof.ends)emitRoof(kind,face,false)}
+ if(low>.05)polygon(kind,a,()=>base,2.5,c);
+ for(let i=0;i<a.length;i++){let u=a[i],v=a[(i+1)%a.length],len=Math.hypot(v[0]-u[0],v[1]-u[1]);if(len<.05)continue;let scale=kind==='brick'?2:2.5;quad(kind,[u[0],foundation,u[1]],[v[0],foundation,v[1]],[v[0],top,v[1]],[u[0],top,u[1]],[[0,(foundation-base)/scale],[len/scale,(foundation-base)/scale],[len/scale,(top-base)/scale],[0,(top-base)/scale]],c)}
+ const runs=wallRuns(a),orientation=area(runs)>=0?1:-1,entrance=low<.3?entranceEdge(runs,nearStreet):-1;
+ for(let i=0;i<runs.length;i++)facadeDetails(runs[i],runs[(i+1)%runs.length],c,base,top,t,i===entrance,orientation,info);
+ if(low<2.2)indexSolid(a,b);buildings.push(a);features++;continue}
  if(t.natural==='water'||t.landuse||t.leisure==='park'||t.natural==='wood'){a=ring(a);if(a.length<3)continue;const water=t.natural==='water';polygon(water?'water':'grass',a,q=>h(...q)+.025,5,center(a));parks.push({a,water});if(!water&&(t.natural==='wood'||t.landuse==='forest'||t.leisure==='park')){let rand=random(e.id);for(let i=0;i<Math.min(100,Math.floor((b[2]-b[0])*(b[3]-b[1])/350));i++){let x=b[0]+rand()*(b[2]-b[0]),z=b[1]+rand()*(b[3]-b[1]);if(Math.abs(x)<r&&Math.abs(z)<r&&inside(x,z,a))tree(x,z,e.id+i)}}}
  }
  for(const cell of network.cells.values()){let c=[(cell.x+cell.X)/2,(cell.z+cell.Z)/2];paved('asphalt',cell.asphalt,.065,4,c);paved('walk',cell.walk,.20,2.5,c);if(quality!=='low')paved('line',cell.line,.081,1,c);curbRings(cell)}

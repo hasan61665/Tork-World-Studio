@@ -1,5 +1,6 @@
 import * as pc from './integer-polygons.js';
 import {points,ring,roadWidth,inside} from './geo.js';
+import {splitRoadCrossings,isBuilding,bottomHeight} from './city-layout.js';
 export const ROAD_CELL=100,GROUND_STEP=25;
 const snap=v=>Math.round(v*1000)/1000;
 const closed=a=>{let p=a.map(q=>[snap(q[0]),snap(q[1])]);if(p.length&& (p[0][0]!==p.at(-1)[0]||p[0][1]!==p.at(-1)[1]))p.push(p[0]);return [p]};
@@ -15,14 +16,15 @@ export function buildRoads(p){
  function put(kind,poly){if(!poly||poly[0].length<4)return;const [a,b,c,d]=bbox(poly[0]);for(let i=Math.max(Math.floor(-r/ROAD_CELL),Math.floor(a/ROAD_CELL));i<=Math.min(Math.floor((r-1e-6)/ROAD_CELL),Math.floor(c/ROAD_CELL));i++)for(let j=Math.max(Math.floor(-r/ROAD_CELL),Math.floor(b/ROAD_CELL));j<=Math.min(Math.floor((r-1e-6)/ROAD_CELL),Math.floor(d/ROAD_CELL));j++){let key=i+':'+j,v=bins.get(key);if(!v){v={i,j,road:[],outer:[],path:[],building:[],line:[]};bins.set(key,v)}v[kind].push(poly)}}
  const foot=new Set(['footway','path','pedestrian','steps','cycleway','bridleway']);
  const nodes=new Map(),key=q=>Math.round(q[0]*2)+':'+Math.round(q[1]*2);
- const ways=[];
+ let ways=[];
  for(const e of p.osm.elements){const t=e.tags||{};if(e.type!=='way')continue;let a=points(e,p);if(a.length<2||a.length>1800)continue;const b=bbox(a);if(b[2]<-r-25||b[0]>r+25||b[3]<-r-25||b[1]>r+25||b[2]-b[0]>r*4||b[3]-b[1]>r*4)continue;
- if(t.building&&t.building!=='no'){a=ring(a);if(a.length>=3)put('building',closed(a));continue}
+ if(isBuilding(t)){a=ring(a);if(a.length>=3&&bottomHeight(t)<2.2)put('building',closed(a));continue}
  if(!t.highway||['proposed','construction','raceway'].includes(t.highway))continue;
  if((t.tunnel&&t.tunnel!=='no')||(t.bridge&&t.bridge!=='no')||Number(t.layer||0)!==0){excluded.elevated++;continue}
- const w=roadWidth(t),walk=foot.has(t.highway);roads.push({a,w});ways.push({a,w,walk,t});
- if(!walk)for(let i=0;i<a.length;i++){let k=key(a[i]);nodes.set(k,(nodes.get(k)||0)+(i===0||i===a.length-1?1:2))}
+ const w=roadWidth(t),walk=foot.has(t.highway);ways.push({a,w,walk,t});
  }
+ const graph=splitRoadCrossings(ways);ways=graph.ways;excluded.crossings=graph.count;
+ for(const {a,w,walk,t} of ways){roads.push({a,w});if(!walk)for(let i=0;i<a.length;i++){let k=key(a[i]);nodes.set(k,(nodes.get(k)||0)+(i===0||i===a.length-1?1:2))}}
  for(const {a,w,walk,t} of ways){let distance=0;for(let i=1;i<a.length;i++){let u=a[i-1],v=a[i],dx=v[0]-u[0],dz=v[1]-u[1],len=Math.hypot(dx,dz);if(len<.05)continue;
  put(walk?'path':'road',capsule(u,v,w));
  const sw=t.sidewalk==='no'||t.sidewalk==='none'||t.sidewalk==='separate'||['motorway','trunk','motorway_link','trunk_link','track'].includes(t.highway)?0:1.45;

@@ -17,7 +17,7 @@ public final class MainActivity extends Activity {
  String downloadRegion(double lat,double lon,int radius,double projectionLat,boolean showProgress)throws Exception{
  if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>80||Math.abs(lon)>178||radius<150||radius>750)throw new IOException("Geçersiz bölge");
  double dy=radius/111320.0,dx=dy/Math.cos(Math.toRadians(projectionLat));String box=String.format(Locale.US,"%.6f,%.6f,%.6f,%.6f",lat-dy,lon-dx,lat+dy,lon+dx);
- String q="[out:json][timeout:65];(way[building]("+box+");way[highway]("+box+");way[natural~\"^(water|wood)$\"]("+box+");way[landuse~\"^(grass|forest|meadow|recreation_ground)$\"]("+box+");way[leisure=park]("+box+");node[natural=tree]("+box+"););out geom;";
+ String q="[out:json][timeout:65];(way[building]("+box+");way[\"building:part\"]("+box+");way[highway]("+box+");way[natural~\"^(water|wood)$\"]("+box+");way[landuse~\"^(grass|forest|meadow|recreation_ground)$\"]("+box+");way[leisure=park]("+box+");node[natural=tree]("+box+"););out geom;";
  final String post="data="+enc(q);
  JSONObject osm=new JSONObject(MapFallback.fetch(endpoint->{
   String raw=http(endpoint,post,12000000);JSONObject parsed;

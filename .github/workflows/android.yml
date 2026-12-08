@@ -69,8 +69,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.6.0 >/dev/null 2>&1; then
-            gh release upload v0.6.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.7.0 >/dev/null 2>&1; then
+            gh release upload v0.7.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.6.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.6.0" --notes "Geometry-aware facade materials and CityGenerator MIT geometry port. Offline HTML export retained. Real device testing required." --prerelease
+            gh release create v0.7.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.7.0" --notes "CityGenerator building-part and at-grade crossing port; tagged pitched roof meshes. Offline HTML export retained. Real device testing required." --prerelease
           fi
