@@ -20,7 +20,7 @@ export function buildRoads(p){
  for(const e of p.osm.elements){const t=e.tags||{};if(e.type!=='way')continue;let a=points(e,p);if(a.length<2||a.length>1800)continue;const b=bbox(a);if(b[2]<-r-25||b[0]>r+25||b[3]<-r-25||b[1]>r+25||b[2]-b[0]>r*4||b[3]-b[1]>r*4)continue;
  if(isBuilding(t)){a=ring(a);if(a.length>=3&&bottomHeight(t)<2.2)put('building',closed(a));continue}
  if(!t.highway||['proposed','construction','raceway'].includes(t.highway))continue;
- if(t.tunnel&&t.tunnel!=='no'||Number(t.layer||0)<0){excluded.elevated++;continue}if(t.bridge&&t.bridge!=='no'||Number(t.layer||0)>0){bridges.push({a,w:roadWidth(t),t});continue}
+ if(t.tunnel&&t.tunnel!=='no'||Number(t.layer||0)<0){excluded.elevated++;continue}if(t.railway||t.bridge&&t.bridge!=='no'||Number(t.layer||0)>0){bridges.push({a,w:roadWidth(t),t});continue}
  const w=roadWidth(t),walk=foot.has(t.highway);ways.push({a,w,walk,t});
  }
  const graph=splitRoadCrossings(ways);ways=graph.ways;excluded.crossings=graph.count;

@@ -1,0 +1,1 @@
+import fs from 'node:fs';const b=fs.readFileSync(process.argv[2]);if(b.length<10000||b.subarray(0,4).toString('hex')!=='0061736d')throw Error('Invalid City Seed WASM');fs.writeFileSync('web/city-seed.generated.js','export const cityWasm='+JSON.stringify(b.toString('base64'))+';\n');

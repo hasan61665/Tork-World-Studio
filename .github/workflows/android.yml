@@ -14,6 +14,17 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - name: Compile pinned City Seed WASM core
+        run: |
+          git init /tmp/city-seed
+          git -C /tmp/city-seed fetch --depth 1 https://github.com/BGLuis/city-seed.git e4e8eaf24e11f08f51f1fc80084d1aa06872bb18
+          git -C /tmp/city-seed checkout FETCH_HEAD
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          cd /tmp/city-seed
+          cargo +stable build --release -p city-ffi --target wasm32-unknown-unknown
+          cd "$GITHUB_WORKSPACE"
+          node scripts/embed-city-seed.mjs /tmp/city-seed/target/wasm32-unknown-unknown/release/city_ffi.wasm
       - run: npm test
       - uses: actions/setup-python@v5
         with:
@@ -32,6 +43,7 @@ jobs:
           mkdir -p app/src/main/assets/licenses
           cp node_modules/three/LICENSE app/src/main/assets/licenses/three.txt
           cp third_party/citygenerator-LICENSE.txt app/src/main/assets/licenses/citygenerator.txt
+          cp third_party/city-seed-LICENSE.txt third_party/taipei-pcg-LICENSE.txt third_party/pcg-world-LICENSE.txt app/src/main/assets/licenses/
           for pkg in clipper-lib; do
             for f in node_modules/$pkg/LICENSE*; do if [ -f "$f" ]; then cp "$f" "app/src/main/assets/licenses/$pkg-$(basename "$f").txt"; fi; done
           done
@@ -69,8 +81,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.8.0 >/dev/null 2>&1; then
-            gh release upload v0.8.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.9.0 >/dev/null 2>&1; then
+            gh release upload v0.9.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.8.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.8.0" --notes "Offline synthetic city layouts, elevated road visual geometry, CityGenerator OBB/clip and freeway frame ports. Offline HTML export retained. Real device testing required." --prerelease
+            gh release create v0.9.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.9.0" --notes "Pinned City Seed WASM, Taipei PCG geometry/TOD, PCG World material library, hybrid offline city generation. Offline HTML export retained. Real device testing required." --prerelease
           fi

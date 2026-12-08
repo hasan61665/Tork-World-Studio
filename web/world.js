@@ -1,3 +1,4 @@
+import {getFacadeSet,getAsphaltSet,getSidewalkSet} from './vendor/pcg/textures.js';
 import {bridgeProfile,roofKit} from './city-extras.js';
 import * as T from 'three';
 import {local,elevation,points,ring,inside,segmentDistance,height,roadWidth} from './geo.js';
@@ -22,7 +23,12 @@ export function makeWorld(p,quality='balanced'){
  const mats={};for(const kind of ['grass','asphalt','walk','urban','roof','roof2','roof3','brick','water','trunk','leaf'])mats[kind]=material(kind,0,quality);
  // Dedicated exterior wall photography, independent from ground.
  const plasterSource=photoImage('plaster')?'plaster':'brick',plaster=material(plasterSource,0,quality),brick=mats.brick;
- const facadeMaterial=makeFacadeCache(mats,quality);
+ const localFacade=makeFacadeCache(mats,quality);
+ // PCG World original texture sets, only for generated hybrid cities. Retain photographic albedo on roads.
+ const cloneMap=(t,srgb)=>{let q=t.clone();q.colorSpace=srgb?T.SRGBColorSpace:T.NoColorSpace;q.needsUpdate=true;return q};
+ if(p.hybrid&&quality!=='low'){for(let [kind,set] of [['asphalt',getAsphaltSet()],['walk',getSidewalkSet()]]){let m=mats[kind];m.normalMap?.dispose();m.normalMap=cloneMap(set.normalMap,false);if(set.roughnessMap)m.roughnessMap=cloneMap(set.roughnessMap,false)}}
+ const facadeMaterial=(info,plan)=>{if(!p.hybrid||!['office','tower'].includes(info.style))return localFacade(info,plan);let style=info.style==='tower'?'glass':'office',variant=info.colorIndex%3,name='facadePCG'+style+variant;
+ if(!mats[name]){let s=getFacadeSet(style,variant),tile=(t,srgb)=>{let q=cloneMap(t,srgb);q.repeat.set(.5,.5);return q};mats[name]=new T.MeshStandardMaterial({map:tile(s.map,true),normalMap:quality==='low'?null:tile(s.normalMap,false),roughnessMap:quality==='low'?null:tile(s.roughnessMap,false),roughness:.8,metalness:.12,side:T.DoubleSide})}return name};
  for(const [i,color] of palette.entries()){mats['wall'+i]=plaster.clone();mats['wall'+i].color.setHex(color)}
  for(const [k,photo] of Object.entries({metal:'metalWall',stone:'stoneWall',wood:'woodWall',concrete:'concreteWall',glass:'metalWall'})){mats['shell'+k]=material(photoImage(photo)?photo:plasterSource,0,quality)}
  mats.plasterBase=plaster;
@@ -84,21 +90,22 @@ export function makeWorld(p,quality='balanced'){
  }
  for(const cell of network.cells.values()){let c=[(cell.x+cell.X)/2,(cell.z+cell.Z)/2];paved('asphalt',cell.asphalt,.065,4,c);paved('walk',cell.walk,.20,2.5,c);if(quality!=='low')paved('line',cell.line,.081,1,c);curbRings(cell)}
  // Visual bridge deck, guards and supporting piers. Keep ground navigation independent.
- mats.bridgeDeck=mats.asphalt.clone();
+ mats.bridgeDeck=mats.asphalt.clone();mats.railDeck=mats.plasterBase.clone();mats.railSteel=new T.MeshStandardMaterial({color:0x797d80,roughness:.38,metalness:.7,side:T.DoubleSide});
  const decks=network.bridges.map(b=>({b,s:bridgeProfile(b,h)})).filter(d=>d.s.length>=2);
  const deckBins=new Map(),D=50;for(let d of decks)for(let j=1;j<d.s.length;j++){let a=d.s[j-1],b=d.s[j],w=d.b.w/2;for(let x=Math.floor((Math.min(a.x,b.x)-w)/D);x<=Math.floor((Math.max(a.x,b.x)+w)/D);x++)for(let z=Math.floor((Math.min(a.z,b.z)-w)/D);z<=Math.floor((Math.max(a.z,b.z)+w)/D);z++){let key=x+':'+z;if(!deckBins.has(key))deckBins.set(key,[]);deckBins.get(key).push({d,a,b,w})}}
  function pierClear(x,z,top,own){if(blocked(x,z)||network.isRoad(x,z)||network.isWalk(x,z))return false;for(let v of deckBins.get(Math.floor(x/D)+':'+Math.floor(z/D))||[]){if(v.d===own)continue;if(Math.max(v.a.y,v.b.y)<top-.3&&segmentDistance(x,z,[v.a.x,v.a.z],[v.b.x,v.b.z])<v.w+.7)return false}return true}
  for(let d of decks){let {s,b}=d,w=b.w,uv=[[0,0],[1,0],[1,1],[0,1]],lastPier=-30,prev=null;
  for(let i=0;i<s.length;i++){let p=s[i],A=s[Math.max(0,i-1)],B=s[Math.min(s.length-1,i+1)],dx=B.x-A.x,dz=B.z-A.z,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,edge=(side,y=0)=>[p.x+nx*w*.5*side,p.y+y,p.z+nz*w*.5*side],l=edge(-1),right=edge(1),c=[p.x,p.z];
- if(prev&&Math.hypot(p.x-prev.p.x,p.z-prev.p.z)>.01){let q=prev;quad('bridgeDeck',q.l,q.r,right,l,[[0,q.p.d/4],[w/4,q.p.d/4],[w/4,p.d/4],[0,p.d/4]],c);for(let [a,v] of [[q.l,l],[q.r,right]]){let lower=t=>[t[0],t[1]-.65,t[2]],upper=t=>[t[0],t[1]+.85,t[2]];quad('curb',lower(a),lower(v),v,a,uv,c);quad('metal',a,v,upper(v),upper(a),uv,c)}quad('curb',[q.l[0],q.l[1]-.65,q.l[2]],[l[0],l[1]-.65,l[2]],[right[0],right[1]-.65,right[2]],[q.r[0],q.r[1]-.65,q.r[2]],uv,c);
- if(quality!=='low'&&Math.floor(p.d/8)%2===0){let a=q.p,b=p;quad('line',[a.x-.06*nx,a.y+.025,a.z-.06*nz],[a.x+.06*nx,a.y+.025,a.z+.06*nz],[b.x+.06*nx,b.y+.025,b.z+.06*nz],[b.x-.06*nx,b.y+.025,b.z-.06*nz],uv,c)}}
- if(p.d-lastPier>=24&&Math.abs(p.x)<r&&Math.abs(p.z)<r){let candidates=[[p.x,p.z],[p.x+nx*w*.38,p.z+nz*w*.38],[p.x-nx*w*.38,p.z-nz*w*.38]];for(let [x,z] of candidates)if(pierClear(x,z,p.y-.65,d)){let ground=h(x,z),H=p.y-.65-ground;if(H>.3)box('curb',x,ground,z,1.15,H,1.15);lastPier=p.d;break}}
+ if(prev&&Math.hypot(p.x-prev.p.x,p.z-prev.p.z)>.01){let q=prev;quad(b.t.railway?'railDeck':'bridgeDeck',q.l,q.r,right,l,[[0,q.p.d/4],[w/4,q.p.d/4],[w/4,p.d/4],[0,p.d/4]],c);for(let [a,v] of [[q.l,l],[q.r,right]]){let lower=t=>[t[0],t[1]-.65,t[2]],upper=t=>[t[0],t[1]+.85,t[2]];quad('curb',lower(a),lower(v),v,a,uv,c);quad('metal',a,v,upper(v),upper(a),uv,c)}quad('curb',[q.l[0],q.l[1]-.65,q.l[2]],[l[0],l[1]-.65,l[2]],[right[0],right[1]-.65,right[2]],[q.r[0],q.r[1]-.65,q.r[2]],uv,c);
+ if(b.t.railway){for(let off of [-1.6,-.2,.2,1.6]){const a=q.p,rail=(v,k)=>[v.x+nx*k,v.y+.08,v.z+nz*k];quad('railSteel',rail(a,off-.045),rail(a,off+.045),rail(p,off+.045),rail(p,off-.045),uv,c)}}
+ if(!b.t.railway&&quality!=='low'&&Math.floor(p.d/8)%2===0){let a=q.p,b=p;quad('line',[a.x-.06*nx,a.y+.025,a.z-.06*nz],[a.x+.06*nx,a.y+.025,a.z+.06*nz],[b.x+.06*nx,b.y+.025,b.z+.06*nz],[b.x-.06*nx,b.y+.025,b.z-.06*nz],uv,c)}}
+ if(Number(b.t._lift||5)>.5&&p.d-lastPier>=24&&Math.abs(p.x)<r&&Math.abs(p.z)<r){let candidates=[[p.x,p.z],[p.x+nx*w*.38,p.z+nz*w*.38],[p.x-nx*w*.38,p.z-nz*w*.38]];for(let [x,z] of candidates)if(pierClear(x,z,p.y-.65,d)){let ground=h(x,z),H=p.y-.65-ground;if(H>.3)box('curb',x,ground,z,1.15,H,1.15);lastPier=p.d;break}}
  prev={p,l,r:right};
  }}
  group.userData.bridgeCount=decks.length;
 
  if(quality!=='low')for(const q of network.markers)streetLamp(...q);
- for(const v of batches.values()){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(v.uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();let m=new T.Mesh(geo,mats[v.kind]);m.name=v.kind;m.castShadow=v.kind==='bridgeDeck'||v.kind==='brick'||v.kind.startsWith('shell')||v.kind.startsWith('wall')||v.kind.startsWith('facade')||v.kind.startsWith('roof')||v.kind==='leaf'||v.kind==='metal';m.receiveShadow=true;group.add(m)}
+ for(const v of batches.values()){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v.pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(v.uv,2));geo.computeVertexNormals();geo.computeBoundingSphere();let m=new T.Mesh(geo,mats[v.kind]);m.name=v.kind;m.castShadow=v.kind==='bridgeDeck'||v.kind==='railDeck'||v.kind==='brick'||v.kind.startsWith('shell')||v.kind.startsWith('wall')||v.kind.startsWith('facade')||v.kind.startsWith('roof')||v.kind==='leaf'||v.kind==='metal';m.receiveShadow=true;group.add(m)}
  function blocked(x,z){if(Math.abs(x)>r-1||Math.abs(z)>r-1)return true;for(const s of solids.get(Math.floor(x/cell)+':'+Math.floor(z/cell))||[]){if(x<s.b[0]-.35||x>s.b[2]+.35||z<s.b[1]-.35||z>s.b[3]+.35)continue;if(inside(x,z,s.pts))return true;for(let i=0;i<s.pts.length;i++)if(segmentDistance(x,z,s.pts[i],s.pts[(i+1)%s.pts.length])<.38)return true}return false}
  let candidates=[[0,0]];for(const road of roads)for(let i=1;i<road.a.length;i++){const a=road.a[i-1],b=road.a[i];candidates.push([(a[0]+b[0])/2,(a[1]+b[1])/2])}candidates.sort((a,b)=>Math.hypot(...a)-Math.hypot(...b));let spawn=candidates.find(q=>!blocked(...q));if(!spawn){for(let z=-r+5;z<r&&!spawn;z+=8)for(let x=-r+5;x<r;x+=8)if(!blocked(x,z)){spawn=[x,z];break}}return {group,features,buildings,roads,parks,spawn:spawn||[0,0],h:(x,z)=>surfaceHeight(terrain,network,x,z),blocked,dispose(){group.traverse(o=>o.geometry?.dispose());const textures=new Set();for(const m of Object.values(mats)){if(m.map)textures.add(m.map);if(m.normalMap)textures.add(m.normalMap);if(m.roughnessMap)textures.add(m.roughnessMap);m.dispose()}for(const t of textures)t.dispose()}}
 }

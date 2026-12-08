@@ -34,9 +34,9 @@ export function syntheticCity(seed,style='mixed',radius=750){
 export function freewayFrame(P){if(P.length<2)return null;let mx=P.reduce((s,p)=>s+p[0],0)/P.length,mz=P.reduce((s,p)=>s+p[1],0)/P.length,xx=0,zz=0,xz=0;for(let p of P){let x=p[0]-mx,z=p[1]-mz;xx+=x*x;zz+=z*z;xz+=x*z}let a=.5*Math.atan2(2*xz,xx-zz);return {center:[mx,mz],axis:[Math.cos(a),Math.sin(a)]}}
 export function bridgeProfile(road,h){
  let P=road.a,s=[0];for(let i=1;i<P.length;i++)s.push(s.at(-1)+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));let L=s.at(-1);if(L<.1)return [];
- let layer=clamp(Number(road.t.layer)||1,1,5),clear=clamp(Number.parseFloat(road.t.maxheight)||5,3,12),lift=clear+(layer-1)*4+.65,base=Math.max(...P.map(p=>h(...p))),frame=freewayFrame(P),samples=[];
+ let layer=clamp(Number(road.t.layer)||1,1,5),clear=clamp(Number.parseFloat(road.t.maxheight)||5,3,12),lift=Number.isFinite(Number(road.t._lift))?Math.max(.12,Number(road.t._lift)):clear+(layer-1)*4+.65,base=Math.max(...P.map(p=>h(...p))),frame=freewayFrame(P),samples=[];
  // approximate deck grade; short bridges retain clearance, no flattening into ground junctions
- for(let i=1;i<P.length;i++){let a=P[i-1],b=P[i],d=s[i]-s[i-1],n=Math.max(1,Math.ceil(d/8));for(let j=i===1?0:1;j<=n;j++){let t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;samples.push({x,z,y:base+lift,d:s[i-1]+d*t,axis:frame.axis})}}
+ for(let i=1;i<P.length;i++){let a=P[i-1],b=P[i],d=s[i]-s[i-1],n=Math.max(1,Math.ceil(d/8));for(let j=i===1?0:1;j<=n;j++){let t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;samples.push({x,z,y:(lift<.5?h(x,z):base)+lift,d:s[i-1]+d*t,axis:frame.axis})}}
  return samples
 }
 
