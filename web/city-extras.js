@@ -13,13 +13,14 @@ export function syntheticCity(seed,style='mixed',radius=750){
  const rand=rng(seed),elements=[];let id=1;
  const way=(tags,p,closed=false)=>elements.push({type:'way',id:id++,tags,geometry:(closed?[...p,p[0]]:p).map(([x,z])=>({lat:-z/111320,lon:x/111320}))});
  const step=style==='modern'?150:style==='residential'?100:125,n=Math.floor((radius-20)/step),grid=[];for(let i=-n;i<=n;i++)grid.push(i*step);
- const edge=grid.at(-1),margin=12;for(let x of grid)way({highway:x===0?'primary':'residential',width:x===0?'14':'7',sidewalk:'both'},[[x,-radius],[x,radius]]);
+ const margin=12;for(let x of grid)way({highway:x===0?'primary':'residential',width:x===0?'14':'7',sidewalk:'both'},[[x,-radius],[x,radius]]);
  for(let z of grid)way({highway:z===0?'primary':'residential',width:z===0?'14':'7',sidewalk:'both'},[[-radius,z],[radius,z]]);
  for(let i=0;i<grid.length-1;i++)for(let j=0;j<grid.length-1;j++){
  let x=grid[i]+margin,z=grid[j]+margin,X=grid[i+1]-margin,Z=grid[j+1]-margin,d=Math.hypot((x+X)/2,(z+Z)/2)/radius;
  if(rand()<.09){way({leisure:'park',landuse:'grass'},rect(x,z,X,Z),true);continue}
  let commercial=style==='modern'&&d<.8||style==='mixed'&&d<.42,industrial=style==='mixed'&&d>.7&&rand()<.25,rows=industrial?1:2,cols=industrial?2:commercial?2:3;
  for(let a=0;a<cols;a++)for(let b=0;b<rows;b++){let lx=x+(X-x)*a/cols,lz=z+(Z-z)*b/rows,LX=x+(X-x)*(a+1)/cols,LZ=z+(Z-z)*(b+1)/rows;
+ if(style!=='residential'&&lz< -step*.5+12&&LZ> -step*.5-12)continue;
  let lot=rect(lx,lz,LX,LZ),ob=orientedBox(lot),set=3+rand()*2;let u=ob.u,v=ob.v,c=ob.center,clip=lot;for(let [axis,w] of [[u,ob.width],[v,ob.depth]])for(let s of [-1,1])clip=clipHalfplane(clip,[c[0]+axis[0]*s*(w/2-set),c[1]+axis[1]*s*(w/2-set)],[-s*axis[0],-s*axis[1]]);if(clip.length<3)continue;
  let levels=industrial?2:commercial?5+Math.floor(rand()*13):style==='residential'?1+Math.floor(rand()*2):2+Math.floor(rand()*4),h=levels*3.1,mat=industrial?'metal':commercial?'glass':rand()<.4?'brick':'plaster',type=industrial?'warehouse':commercial?'office':levels<=2?'house':'apartments';
  let t={building:type,'building:levels':String(levels),height:String(h),'building:material':mat};
@@ -38,3 +39,13 @@ export function bridgeProfile(road,h){
  for(let i=1;i<P.length;i++){let a=P[i-1],b=P[i],d=s[i]-s[i-1],n=Math.max(1,Math.ceil(d/8));for(let j=i===1?0:1;j<=n;j++){let t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;samples.push({x,z,y:base+lift,d:s[i-1]+d*t,axis:frame.axis})}}
  return samples
 }
+
+// Reusable original architecture-kit descriptors. Roof fixtures fit wholly within a
+// rectangular footprint; no outside model assets, no fabricated real survey details.
+export function roofKit(p,style,seed){let b=orientedBox(p);if(!b||b.width<8||b.depth<8)return [];if(!['office','tower','industrial','retail','apartment'].includes(style))return [];let rand=rng(seed),result=[],c=b.center;
+ // Only accept axis-aligned small modules whose corners lie inside the actual roof.
+ const inside=(x,z)=>{let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])hit=!hit}return hit};
+ let n=style==='industrial'?2:style==='tower'?3:1;
+ for(let i=0;i<n;i++){let x=c[0]+(rand()-.5)*b.width*.25,z=c[1]+(rand()-.5)*b.depth*.25,w=style==='industrial'?3:2,d=style==='industrial'?2:1.5;
+ if([[-1,-1],[-1,1],[1,-1],[1,1]].every(([a,b])=>inside(x+a*(w/2+.4),z+b*(d/2+.4))))result.push({x,z,w,d,h:.65+rand()*.45,kind:'hvac'})}
+ return result}
