@@ -1,3 +1,4 @@
+import {applyCoast} from './coastal.js';
 // Real upstream City Seed WASM core + Taipei PCG geometry/TOD + PCG World materials.
 // City Seed coordinates are planar metres. Virtual lon/lat are storage coordinates only.
 import {cityWasm} from './city-seed.generated.js';
@@ -29,26 +30,26 @@ function taipeiTile(seed,style,r){let model=taipei({seed,sizeKm:r*2/1000,gridReg
  function ribbon(t,k){let n=Math.min(t.left.length,t.right.length);for(let i=1;i<n;i++){let mid=j=>[(t.left[j][0]+t.right[j][0])/2,(t.left[j][1]+t.right[j][1])/2],width=Math.hypot(t.left[i][0]-t.right[i][0],t.left[i][1]-t.right[i][1]);w.line({...k,width:String(width)},mid(i-1),mid(i))}}
  for(let q of model.roads)ribbon(q,{highway:q.klass==='arterial'?'primary':'residential'});
  for(let q of model.mrt.tracks)ribbon(q,{highway:'service',railway:'light_rail',bridge:'yes',layer:'1',_lift:'8'});
- for(let b of model.mrt.boxes.filter(b=>b.kind==='station'))w.add({building:'train_station',height:String(b.h),min_height:String(b.baseY),_station:'yes'},rect(b),true);
+ for(let b of model.mrt.boxes.filter(b=>b.kind==='station'))w.add({building:'train_station',height:String(b.baseY+b.h),min_height:String(b.baseY),_station:'yes'},rect(b),true);
  if(model.terrain.water){let q=model.terrain.water;w.area({natural:'water'},q.left.concat([...q.right].reverse()))}
  // Source mountain vertices sampled into the existing 9x9 terrain height grid.
  let elev=Array(81).fill(0),g=model.terrain.mountain;if(g?.positions?.length){for(let j=0;j<9;j++)for(let i=0;i<9;i++){let x=i*r/4,z=j*r/4,best=Infinity,h=0;for(let k=0;k<g.positions.length;k+=3){let d=(g.positions[k]-x)**2+(g.positions[k+2]-z)**2;if(d<best){best=d;h=g.positions[k+1]}}if(best<(r/4)**2)elev[j*9+i]=h}}
  return tileResult(w,r,r,r,r,seed,style,elev,'taipei')}
 export async function makeHybridTile(config,ix=0,iz=0){
  let {seed,cityStyle:style,worldRadius:R}=config;
- if(config.cityEngine==='taipei'||R<=750){if(ix||iz)throw Error('Şehir sınırı');return taipeiTile(seed,style,R)}
+ if(config.cityEngine==='taipei'||R<=750){if(ix||iz)throw Error('Şehir sınırı');let t=taipeiTile(seed,style,R);return config.coastal?applyCoast(t):t}
  const e=await runtime(),population=Math.max(1000,Math.round((R*2)**2*.003)),data=input(e,{seed,population,profile:{density:style==='modern'?.85:style==='residential'?.35:.65,block_shape:.35,street_irregularity:.32,park_share:.10,rivers:1,relief:.45,metro_density:1,rail_density:1}});let session;
  try{session=e.city_generate(data.p);if(!session)throw Error('City Seed: '+read(e,e.city_last_error()));
  const city=JSON.parse(read(e,e.city_json(session))),side=Math.sqrt(population/.003),cx=side/2+ix*1000,cz=side/2+iz*1000,r=750,w=writer(cx,cz,r);
  const stations=[];for(let n of city.networks.filter(n=>n.id==='metro'||n.id==='rail')){for(let idx of n.powered_nodes){let p=city.nodes[idx]?.pos;if(p)stations.push({x:p.x,z:p.y})}
- for(let s of n.segments){if(n.id==='metro'&&!s.overhead)continue;w.line({highway:'service',railway:n.id==='metro'?'light_rail':'rail',bridge:s.overhead?'yes':'no',layer:s.overhead?'1':'0',_lift:s.overhead?'8':'.12',width:'7'},point(s.pa),point(s.pb))}}
+ for(let s of n.segments){w.line({highway:'service',railway:n.id==='metro'?(s.overhead?'light_rail':'subway'):'rail',bridge:s.overhead?'yes':'no',layer:n.id==='metro'&&!s.overhead?'-1':s.overhead?'1':'0',tunnel:n.id==='metro'&&!s.overhead?'yes':'no',_lift:s.overhead?'8':'.12',width:'7'},point(s.pa),point(s.pb))}}
  for(let d of city.districts){if(!touches(bounds(d.polygon.map(point)),w.B))continue;let a=JSON.parse(read(e,e.city_district_json(session,d.id)));for(let s of a.street_edges)w.line({highway:s.class==='Arterial'?'primary':'residential',width:String(s.width),...(s.bridge?{bridge:'yes',layer:'1'}:{})},point(a.street_nodes[s.a].pos),point(a.street_nodes[s.b].pos));
  for(let l of a.lots){let t=l.land_use;if(['Park','Forest','Water','Wetland'].includes(t))w.area(t==='Water'?{natural:'water'}:t==='Forest'?{natural:'wood'}:{leisure:'park'},l.polygon.map(point))}
  for(let b of a.buildings){let p=b.footprint.map(point);if(!touches(bounds(p),w.B))continue;let c=centroid(p),floors=b.floors;if(b.land_use==='Commercial')floors*=todFactor(c[0],c[1],stations);let type=b.land_use==='Commercial'?'office':b.land_use==='Industrial'?'industrial':floors<=2?'house':'apartments';writeBuilding(w,p,floors,type,Math.round(c[0]+c[1]))}}
  // Macro transit may be absent at small populations; select a connected arterial
  // corridor for a local Taipei-style elevated line, with the same 8 m deck.
- if(!city.networks.some(n=>n.id==='metro'||n.id==='rail')){let mid=side/2,edges=city.edges.map(s=>({s,a:point(city.nodes[s.a].pos),b:point(city.nodes[s.b].pos)}));let nearest=edges.sort((a,b)=>Math.hypot((a.a[0]+a.b[0])/2-mid,(a.a[1]+a.b[1])/2-mid)-Math.hypot((b.a[0]+b.b[0])/2-mid,(b.a[1]+b.b[1])/2-mid))[0];if(nearest)w.line({highway:'service',railway:'light_rail',bridge:'yes',layer:'1',_lift:'8',width:'7'},nearest.a,nearest.b)}
+ if(!city.networks.some(n=>n.id==='metro'||n.id==='rail')){let mid=side/2,edges=city.edges.map(s=>({s,a:point(city.nodes[s.a].pos),b:point(city.nodes[s.b].pos)}));let nearest=edges.sort((a,b)=>Math.hypot((a.a[0]+a.b[0])/2-mid,(a.a[1]+a.b[1])/2-mid)-Math.hypot((b.a[0]+b.b[0])/2-mid,(b.a[1]+b.b[1])/2-mid))[0];if(nearest){w.line({highway:'service',railway:'light_rail',bridge:'yes',layer:'1',_lift:'8',width:'7'},nearest.a,nearest.b);w.line({highway:'service',railway:'subway',tunnel:'yes',layer:'-1',width:'7'},nearest.a,nearest.b)}}
  let elevation=[];for(let j=0;j<9;j++)for(let i=0;i<9;i++)elevation.push(gridHeight(city.terrain,cx-r+i*r/4,cz-r+j*r/4));
- return tileResult(w,r,cx,cz,R,seed,style,elevation,'city-seed')
+ let t=tileResult(w,r,cx,cz,R,seed,style,elevation,'city-seed');return config.coastal?applyCoast(t):t
  }finally{if(session)e.city_free(session);data.free()}
 }

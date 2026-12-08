@@ -12,15 +12,15 @@ const diff=(a,b)=>!a.length||!b.length?a:pc.difference(a,b);
 const intersect=(a,b)=>a.length?pc.intersection(a,b):[];
 export function inMulti(x,z,polys){for(const p of polys){if(inside(x,z,p[0])&&!p.slice(1).some(r=>inside(x,z,r)))return true}return false}
 export function buildRoads(p){
- const r=p.radius,bins=new Map(),roads=[],bridges=[],excluded={elevated:0,conflicts:0,recovered:0,skipped:0};let markers=[];
+ const r=p.radius,bins=new Map(),roads=[],bridges=[],tunnels=[],excluded={elevated:0,conflicts:0,recovered:0,skipped:0};let markers=[];
  function put(kind,poly){if(!poly||poly[0].length<4)return;const [a,b,c,d]=bbox(poly[0]);for(let i=Math.max(Math.floor(-r/ROAD_CELL),Math.floor(a/ROAD_CELL));i<=Math.min(Math.floor((r-1e-6)/ROAD_CELL),Math.floor(c/ROAD_CELL));i++)for(let j=Math.max(Math.floor(-r/ROAD_CELL),Math.floor(b/ROAD_CELL));j<=Math.min(Math.floor((r-1e-6)/ROAD_CELL),Math.floor(d/ROAD_CELL));j++){let key=i+':'+j,v=bins.get(key);if(!v){v={i,j,road:[],outer:[],path:[],building:[],line:[]};bins.set(key,v)}v[kind].push(poly)}}
  const foot=new Set(['footway','path','pedestrian','steps','cycleway','bridleway']);
  const nodes=new Map(),key=q=>Math.round(q[0]*2)+':'+Math.round(q[1]*2);
  let ways=[];
  for(const e of p.osm.elements){const t=e.tags||{};if(e.type!=='way')continue;let a=points(e,p);if(a.length<2||a.length>1800)continue;const b=bbox(a);if(b[2]<-r-25||b[0]>r+25||b[3]<-r-25||b[1]>r+25||b[2]-b[0]>r*4||b[3]-b[1]>r*4)continue;
  if(isBuilding(t)){a=ring(a);if(a.length>=3&&bottomHeight(t)<2.2)put('building',closed(a));continue}
- if(!t.highway||['proposed','construction','raceway'].includes(t.highway))continue;
- if(t.tunnel&&t.tunnel!=='no'||Number(t.layer||0)<0){excluded.elevated++;continue}if(t.railway||t.bridge&&t.bridge!=='no'||Number(t.layer||0)>0){bridges.push({a,w:roadWidth(t),t});continue}
+ if(!t.highway&&!['rail','light_rail','subway','tram'].includes(t.railway)||['proposed','construction','raceway'].includes(t.highway))continue;
+ if(t.tunnel&&t.tunnel!=='no'||Number(t.layer||0)<0||t.railway==='subway'&&t.bridge!=='yes'){if(t.railway)tunnels.push({a,w:7,t});else excluded.elevated++;continue}if(t.railway||t.bridge&&t.bridge!=='no'||Number(t.layer||0)>0){bridges.push({a,w:t.railway?(Number(t.width)||7):roadWidth(t),t:t.railway&&t.bridge!=='yes'&&!(Number(t.layer)>0)?{...t,_lift:'.12'}:t});continue}
  const w=roadWidth(t),walk=foot.has(t.highway);ways.push({a,w,walk,t});
  }
  const graph=splitRoadCrossings(ways);ways=graph.ways;excluded.crossings=graph.count;
@@ -55,7 +55,7 @@ export function buildRoads(p){
  const at=(x,z)=>cells.get(Math.floor(x/ROAD_CELL)+':'+Math.floor(z/ROAD_CELL));
  const isWalk=(x,z)=>{let c=at(x,z);return !!c&&inMulti(x,z,c.walk)};
  const isRoad=(x,z)=>{let c=at(x,z);return !!c&&inMulti(x,z,c.asphalt)};
- return {cells,roads,bridges,markers:markers.filter(q=>isWalk(...q)),excluded,isWalk,isRoad};
+ return {cells,roads,bridges,tunnels,trafficRoads:ways.filter(w=>!w.walk&&w.w>=3.5),markers:markers.filter(q=>isWalk(...q)),excluded,isWalk,isRoad};
 }
 // Terrain and paved meshes use precisely the same triangle planes.
 export function terrainSampler(r,raw){const n=Math.ceil(r*2/GROUND_STEP),step=r*2/n,grid=new Float64Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)grid[j*(n+1)+i]=raw(-r+i*step,-r+j*step);

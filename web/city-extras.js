@@ -36,7 +36,7 @@ export function bridgeProfile(road,h){
  let P=road.a,s=[0];for(let i=1;i<P.length;i++)s.push(s.at(-1)+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));let L=s.at(-1);if(L<.1)return [];
  let layer=clamp(Number(road.t.layer)||1,1,5),clear=clamp(Number.parseFloat(road.t.maxheight)||5,3,12),lift=Number.isFinite(Number(road.t._lift))?Math.max(.12,Number(road.t._lift)):clear+(layer-1)*4+.65,base=Math.max(...P.map(p=>h(...p))),frame=freewayFrame(P),samples=[];
  // approximate deck grade; short bridges retain clearance, no flattening into ground junctions
- for(let i=1;i<P.length;i++){let a=P[i-1],b=P[i],d=s[i]-s[i-1],n=Math.max(1,Math.ceil(d/8));for(let j=i===1?0:1;j<=n;j++){let t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;samples.push({x,z,y:(lift<.5?h(x,z):base)+lift,d:s[i-1]+d*t,axis:frame.axis})}}
+ for(let i=1;i<P.length;i++){let a=P[i-1],b=P[i],d=s[i]-s[i-1],n=Math.max(1,Math.ceil(d/8));for(let j=i===1?0:1;j<=n;j++){let t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;samples.push({x,z,y:road.t.railway?h(x,z)+lift:road.t._ramp==='yes'&&L>=45?h(x,z)+.065+(base+lift-h(x,z)-.065)*Math.min(1,(s[i-1]+d*t)/Math.min(60,L*.28),(L-s[i-1]-d*t)/Math.min(60,L*.28)):(lift<.5?h(x,z):base)+lift,d:s[i-1]+d*t,axis:frame.axis})}}
  return samples
 }
 
