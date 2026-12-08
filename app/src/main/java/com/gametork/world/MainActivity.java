@@ -49,6 +49,12 @@ public final class MainActivity extends Activity {
  String raw=downloadRegion(lat-iz*1000/111320.0,lon+ix*1000/(111320.0*cos),750,lat,false);
  writeJson(f,raw);return raw;
  });}
+ @JavascriptInterface public void tileIndex(String id,String key){submit(id,()->{
+  if(!project(key).isFile())throw new IOException("Dünya bulunamadı.");
+  JSONArray a=new JSONArray();a.put("0:0");File[] fs=tileFolder(key).listFiles((d,n)->n.matches("-?[0-9]+_-?[0-9]+\\.json"));
+  if(fs!=null)for(File f:fs)a.put(f.getName().replace(".json","").replace('_',':'));
+  return a.toString();
+ });}
  @JavascriptInterface public void store(String id,String key,String json){submit(id,()->{if(json.length()>15000000)throw new IOException("Proje çok büyük");new JSONObject(json);File f=project(key),tmp=new File(f.getPath()+".part");try(FileOutputStream out=new FileOutputStream(tmp)){out.write(json.getBytes(StandardCharsets.UTF_8));}if(!tmp.renameTo(f))throw new IOException("Proje kaydedilemedi");return "ok";});}
  @JavascriptInterface public void load(String id,String key){submit(id,()->read(new FileInputStream(project(key)),16000000));}
  @JavascriptInterface public void remove(String id,String key){submit(id,()->{File f=project(key);if(f.exists()&&!f.delete())throw new IOException("Silinemedi");File dir=tileFolder(key);File[] tiles=dir.listFiles();if(tiles!=null)for(File t:tiles)t.delete();dir.delete();return "ok";});}
