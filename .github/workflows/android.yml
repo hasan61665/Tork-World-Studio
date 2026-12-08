@@ -43,7 +43,7 @@ jobs:
           mkdir -p app/src/main/assets/licenses
           cp node_modules/three/LICENSE app/src/main/assets/licenses/three.txt
           cp third_party/citygenerator-LICENSE.txt app/src/main/assets/licenses/citygenerator.txt
-          cp third_party/city-seed-LICENSE.txt third_party/taipei-pcg-LICENSE.txt third_party/pcg-world-LICENSE.txt app/src/main/assets/licenses/
+          cp third_party/*-LICENSE.txt app/src/main/assets/licenses/
           for pkg in clipper-lib; do
             for f in node_modules/$pkg/LICENSE*; do if [ -f "$f" ]; then cp "$f" "app/src/main/assets/licenses/$pkg-$(basename "$f").txt"; fi; done
           done
@@ -81,8 +81,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.10.0 >/dev/null 2>&1; then
-            gh release upload v0.10.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.11.0 >/dev/null 2>&1; then
+            gh release upload v0.11.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.10.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.10.0" --notes "Coastal city regions, dock geometry, traffic/rail animation, bridge walking, metro tunnel tour and PCG World sky/weather/post FX. Offline HTML export retained. Real device testing required." --prerelease
+            gh release create v0.11.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.11.0" --notes "Organic layout, waterfront boulevard and setbacks, architecture families and PMREM lighting; selected MIT/Apache source ports. Offline HTML export retained. Real device testing required." --prerelease
           fi

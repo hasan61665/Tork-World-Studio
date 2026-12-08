@@ -1,0 +1,296 @@
+{
+  "root_collection": "Procedural Buildings",
+  "source_collection": "Buildings",
+  "include_selected_only": false,
+  "replace_existing": true,
+  "enable_building_parts": true,
+  "skip_parent_footprints_with_parts": true,
+  "inherit_parent_tags_for_parts": true,
+  "building_part_match_tolerance": 0.25,
+  "use_mesh_instancing": true,
+  "batch_generated_meshes": true,
+  "batch_roles": [
+    "window",
+    "window_frame",
+    "window_mullion",
+    "window_sill",
+    "ledge",
+    "balcony",
+    "balcony_rail",
+    "balcony_bar",
+    "door_frame",
+    "door_handle",
+    "door_canopy",
+    "roof_edge",
+    "roof_lamp",
+    "roof_tile",
+    "roof_window",
+    "dormer",
+    "chimney",
+    "antenna",
+    "antenna_panel",
+    "signboard",
+    "awning",
+    "garage_door",
+    "loading_dock",
+    "stair_core",
+    "shutter",
+    "facade_ornament",
+    "panel_seam",
+    "insulation_band",
+    "gutter",
+    "pv_panel",
+    "hvac_unit",
+    "roof_plant"
+  ],
+  "default_levels": 4,
+  "default_floor_height": 3.1,
+  "irregular_floor_heights": {},
+  "excluded_building_values": [
+    "shelter"
+  ],
+  "styles": [
+    {
+      "name": "default",
+      "building_values": [],
+      "tag_filters": {},
+      "default_levels": null,
+      "default_floor_height": null,
+      "roof": null,
+      "wall_material": "Grammar Facade",
+      "wall_color": [
+        0.72,
+        0.68,
+        0.6,
+        1.0
+      ],
+      "wall_texture_path": null,
+      "wall_texture_scale": 1.0,
+      "wall_color_variants": [],
+      "wall_color_variant_mode": "none",
+      "wall_row_colors": [],
+      "wall_row_color_mode": "cycle",
+      "window": {
+        "width": 1.25,
+        "height": 1.55,
+        "sill_height": 0.85,
+        "spacing": 2.7,
+        "min_margin": 0.8,
+        "depth": 0.04,
+        "material": "Grammar Glass",
+        "color": [
+          0.12,
+          0.22,
+          0.32,
+          1.0
+        ],
+        "texture_path": null,
+        "texture_scale": 1.0,
+        "frame_width": 0.08,
+        "frame_depth": 0.03,
+        "frame_material": "Grammar Window Frames",
+        "frame_color": [
+          0.86,
+          0.84,
+          0.78,
+          1.0
+        ],
+        "vertical_mullions": 1,
+        "horizontal_mullions": 0,
+        "sill_depth": 0.16,
+        "sill_thickness": 0.06,
+        "sill_material": "Grammar Window Sills",
+        "sill_color": [
+          0.78,
+          0.74,
+          0.68,
+          1.0
+        ]
+      },
+      "ledge": {
+        "enabled": true,
+        "depth": 0.16,
+        "height": 0.08,
+        "every_n_floors": 1,
+        "material": "Grammar Ledges",
+        "color": [
+          0.78,
+          0.74,
+          0.68,
+          1.0
+        ],
+        "texture_path": null,
+        "texture_scale": 1.0
+      },
+      "balcony": {
+        "enabled": true,
+        "width": 1.9,
+        "depth": 0.75,
+        "slab_height": 0.12,
+        "railing_height": 0.9,
+        "every_n_floors": 2,
+        "material": "Grammar Balconies",
+        "color": [
+          0.58,
+          0.58,
+          0.55,
+          1.0
+        ],
+        "texture_path": null,
+        "texture_scale": 1.0,
+        "railing_material": "Grammar Balcony Railings",
+        "railing_color": [
+          0.16,
+          0.16,
+          0.15,
+          1.0
+        ],
+        "railing_bar_count": 5,
+        "railing_bar_width": 0.04,
+        "railing_bar_depth": 0.04
+      },
+      "door": {
+        "enabled": true,
+        "placement": "first_facade",
+        "width": 1.25,
+        "height": 2.25,
+        "depth": 0.08,
+        "material": "Grammar Door",
+        "color": [
+          0.16,
+          0.1,
+          0.06,
+          1.0
+        ],
+        "texture_path": null,
+        "texture_scale": 1.0,
+        "frame_width": 0.12,
+        "frame_depth": 0.04,
+        "frame_material": "Grammar Door Frames",
+        "frame_color": [
+          0.72,
+          0.68,
+          0.6,
+          1.0
+        ],
+        "handle_enabled": true,
+        "handle_radius": 0.05,
+        "handle_material": "Grammar Door Handles",
+        "handle_color": [
+          0.82,
+          0.66,
+          0.32,
+          1.0
+        ],
+        "canopy_enabled": false,
+        "canopy_width": 1.8,
+        "canopy_depth": 0.75,
+        "canopy_thickness": 0.08,
+        "canopy_material": "Grammar Door Canopies",
+        "canopy_color": [
+          0.36,
+          0.36,
+          0.34,
+          1.0
+        ]
+      },
+      "antenna": {
+        "enabled": true,
+        "type": "tv",
+        "count": 1,
+        "mast_height": 1.4,
+        "mast_radius": 0.035,
+        "base_width": 0.45,
+        "base_depth": 0.45,
+        "base_height": 0.18,
+        "panel_width": 0.35,
+        "panel_height": 0.7,
+        "panel_depth": 0.06,
+        "material": "Grammar Antenna Metal",
+        "color": [
+          0.34,
+          0.34,
+          0.33,
+          1.0
+        ],
+        "accent_material": "Grammar Antenna Panels",
+        "accent_color": [
+          0.78,
+          0.78,
+          0.72,
+          1.0
+        ]
+      }
+    }
+  ],
+  "roof": {
+    "type": "flat",
+    "height": 1.6,
+    "overhang": 0.25,
+    "ridge_alignment": "closest_street",
+    "material": "Grammar Roof",
+    "color": [
+      0.34,
+      0.08,
+      0.06,
+      1.0
+    ],
+    "texture_path": null,
+    "texture_scale": 1.0,
+    "edge_enabled": true,
+    "edge_width": 0.28,
+    "edge_height": 0.35,
+    "surface_inset": 0.08,
+    "edge_material": "Grammar Roof Edge",
+    "edge_color": [
+      0.22,
+      0.22,
+      0.2,
+      1.0
+    ],
+    "corner_cap_size": 0.42,
+    "tile_rows": 6,
+    "tile_depth": 0.035,
+    "tile_spacing": 0.55,
+    "tile_material": "Grammar Roof Tile Bands",
+    "tile_color": [
+      0.28,
+      0.07,
+      0.045,
+      1.0
+    ],
+    "dormer_count": 0,
+    "dormer_width": 1.35,
+    "dormer_depth": 0.9,
+    "dormer_height": 0.9,
+    "dormer_material": "Grammar Dormer Cladding",
+    "dormer_color": [
+      0.62,
+      0.58,
+      0.5,
+      1.0
+    ],
+    "roof_window_count": 0,
+    "roof_window_width": 0.75,
+    "roof_window_height": 1.05,
+    "roof_window_material": "Grammar Roof Window Glass",
+    "roof_window_color": [
+      0.08,
+      0.16,
+      0.2,
+      0.86
+    ],
+    "chimney_count": 0,
+    "chimney_width": 0.45,
+    "chimney_depth": 0.38,
+    "chimney_height": 1.15,
+    "chimney_material": "Grammar Brick Chimney",
+    "chimney_color": [
+      0.42,
+      0.16,
+      0.1,
+      1.0
+    ]
+  },
+  "roof_street_alignment_search_radius": 80.0
+}
