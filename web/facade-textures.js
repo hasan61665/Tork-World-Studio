@@ -4,7 +4,7 @@ import {tileSpec,palette} from './city-facades.js';
 // Bounded shared facade textures, composed in a metric control layout. Actual photo albedo
 // remains the base. Window recess/frames and seams receive matching normal/roughness masks.
 export function makeFacadeCache(mats,quality){
- const cache=new Map(),limit=quality==='low'?20:quality==='balanced'?40:64,size=quality==='low'?128:quality==='balanced'?256:512;
+ const cache=new Map(),limit=quality==='low'?20:quality==='balanced'?28:32,size=quality==='low'?128:quality==='balanced'?256:512;
  function canvas(){let c=document.createElement('canvas');c.width=c.height=size;return c}
  function tex(c,color){let t=new T.CanvasTexture(c);t.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
  function make(mat,style,spec,variant){

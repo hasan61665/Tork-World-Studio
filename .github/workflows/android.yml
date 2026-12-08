@@ -58,6 +58,8 @@ jobs:
       - name: Verify offline renderer
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/world.bundle.js'
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/licenses/citygenerator.txt'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk Tork-World-Studio.apk
       - uses: actions/upload-artifact@v4
         with:
