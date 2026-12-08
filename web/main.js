@@ -8,6 +8,7 @@ const icons={back:'<path d="m14 6-6 6 6 6M8 12h12"/>',plus:'<path d="M12 5v14M5 
 const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[k]||icons.cube)+'</svg>';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function say(s){toast.textContent=s;toast.style.display='block';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.style.display='none',3500)}
+window.mapDownloadProgress=(attempt)=>{const s=document.querySelector('#state .status');if(s&&attempt===2)s.innerHTML='<strong>Yedek harita sunucusuna bağlanılıyor…</strong><p>İlk sunucu yanıt vermedi. Aynı bölge yeniden isteniyor.</p><div class="progress"></div>'};
 const callbacks=new Map();let seq=0;window.nativeResult=(id,ok,data)=>{let p=callbacks.get(id);if(!p)return;callbacks.delete(id);ok?p.resolve(data):p.reject(new Error(data))};
 function call(name,...args){return new Promise((resolve,reject)=>{if(!native)return reject(new Error('Bu özellik Android uygulamasında kullanılabilir.'));let id=String(++seq);callbacks.set(id,{resolve,reject});try{native[name](id,...args)}catch(e){callbacks.delete(id);reject(e)}})}
 function orientation(on){if(native)native.landscape(on);else if(on&&screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{})}

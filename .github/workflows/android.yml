@@ -24,6 +24,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Test map server fallback
+        run: |
+          mkdir -p /tmp/tork-map-test
+          javac -d /tmp/tork-map-test app/src/main/java/com/gametork/world/MapFallback.java tests/MapFallbackTest.java
+          java -cp /tmp/tork-map-test com.gametork.world.MapFallbackTest
       - name: Android SDK
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
@@ -47,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            gh release upload v0.1.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.1.1 >/dev/null 2>&1; then
+            gh release upload v0.1.1 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.1.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.1" --notes "Experimental Android build. OSM-based 3D worlds, offline exploration, embedded GLB and HTML export. Real device testing required." --prerelease
+            gh release create v0.1.1 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.1.1" --notes "Experimental Android build. OSM-based 3D worlds, offline exploration, embedded GLB and HTML export. Real device testing required." --prerelease
           fi

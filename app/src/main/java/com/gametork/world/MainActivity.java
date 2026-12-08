@@ -11,7 +11,7 @@ public final class MainActivity extends Activity {
  File project(String id)throws IOException{if(!id.matches("[a-zA-Z0-9_-]{1,80}"))throw new IOException("Geçersiz proje");return new File(worlds(),id+".json");}
  String read(InputStream in,int limit)throws IOException{try(InputStream src=in;ByteArrayOutputStream b=new ByteArrayOutputStream()){byte[] buf=new byte[32768];int n;while((n=src.read(buf))!=-1){if(b.size()+n>limit)throw new IOException("Bölge çok büyük. Daha küçük alan seçin.");b.write(buf,0,n);}return b.toString("UTF-8");}}
  String enc(String s)throws Exception{return URLEncoder.encode(s,"UTF-8");}
- String http(String url,String post,int limit)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(90000);c.setRequestProperty("User-Agent","TorkWorldStudio/0.1 (https://github.com/hasan61665/Tork-World-Studio)");c.setRequestProperty("Accept","application/json");try{if(post!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");try(OutputStream out=c.getOutputStream()){out.write(post.getBytes(StandardCharsets.UTF_8));}}int status=c.getResponseCode();if(status!=200)throw new IOException("Harita servisi HTTP "+status+" döndürdü. Daha sonra tekrar deneyin.");return read(c.getInputStream(),limit);}finally{c.disconnect();}}
+ String http(String url,String post,int limit)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(20000);c.setReadTimeout(90000);c.setRequestProperty("User-Agent","TorkWorldStudio/0.1 (https://github.com/hasan61665/Tork-World-Studio)");c.setRequestProperty("Accept","application/json");try{if(post!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/x-www-form-urlencoded");try(OutputStream out=c.getOutputStream()){out.write(post.getBytes(StandardCharsets.UTF_8));}}int status=c.getResponseCode();if(status!=200)throw new MapFallback.HttpFailure(status);return read(c.getInputStream(),limit);}finally{c.disconnect();}}
  interface Work{String run()throws Exception;}
  void submit(String id,Work w){io.submit(()->{try{result(id,true,w.run());}catch(Exception e){result(id,false,e.getMessage()==null?e.getClass().getSimpleName():e.getMessage());}});}
  final class Bridge{
@@ -20,7 +20,13 @@ public final class MainActivity extends Activity {
  if(!Double.isFinite(lat)||!Double.isFinite(lon)||Math.abs(lat)>80||Math.abs(lon)>178||radius<150||radius>750)throw new IOException("Geçersiz bölge");
  double dy=radius/111320.0,dx=dy/Math.cos(Math.toRadians(lat));String box=String.format(Locale.US,"%.6f,%.6f,%.6f,%.6f",lat-dy,lon-dx,lat+dy,lon+dx);
  String q="[out:json][timeout:65];(way[building]("+box+");way[highway]("+box+");way[natural~\"^(water|wood)$\"]("+box+");way[landuse~\"^(grass|forest|meadow|recreation_ground)$\"]("+box+");way[leisure=park]("+box+");node[natural=tree]("+box+"););out geom;";
- String raw=http("https://overpass-api.de/api/interpreter","data="+enc(q),12000000);JSONObject osm=new JSONObject(raw);if(osm.optJSONArray("elements")==null)throw new IOException("Harita verisi alınamadı.");
+ final String post="data="+enc(q);
+ JSONObject osm=new JSONObject(MapFallback.fetch(endpoint->{
+  String raw=http(endpoint,post,12000000);JSONObject parsed;
+  try{parsed=new JSONObject(raw);}catch(JSONException e){throw new IOException("Sunucu geçersiz harita yanıtı gönderdi.",e);}
+  if(parsed.optJSONArray("elements")==null||!parsed.optString("remark","").isEmpty())throw new IOException("Sunucu eksik harita verisi gönderdi.");
+  return raw;
+ },(attempt)->eval("window.mapDownloadProgress("+attempt+")")));
  JSONObject out=new JSONObject();out.put("osm",osm);out.put("lat",lat);out.put("lon",lon);out.put("radius",radius);
  // Optional DEM: 9x9 terrain samples. Failure is explicitly represented as flat terrain.
  try{StringBuilder la=new StringBuilder(),lo=new StringBuilder();for(int z=0;z<9;z++)for(int x=0;x<9;x++){if(la.length()>0){la.append(',');lo.append(',');}la.append(String.format(Locale.US,"%.6f",lat+dy-z*dy/4));lo.append(String.format(Locale.US,"%.6f",lon-dx+x*dx/4));}JSONObject dem=new JSONObject(http("https://api.open-meteo.com/v1/elevation?latitude="+la+"&longitude="+lo,null,100000));JSONArray heights=dem.optJSONArray("elevation");if(heights!=null&&heights.length()==81)out.put("elevation",heights);}catch(Exception ignored){}

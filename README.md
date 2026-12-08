@@ -12,3 +12,6 @@ OpenStreetMap contributors / ODbL: https://www.openstreetmap.org/copyright — d
 Open-Meteo GeoNames arama ve Copernicus DEM: https://open-meteo.com/en/docs ; ücretsiz uç noktalar ticari olmayan kullanım içindir. Ticari dağıtım için uygun veri servis planı/alternatif gereklidir. Three.js MIT: https://github.com/mrdoob/three.js.
 ## Derleme
 GitHub Actions Node 22, npm, Java 17, Gradle 8.9 ve SDK 35. npm test koordinat, yükseklik ve çarpışma hesaplarını kontrol eder. npm run build yerel Three.js paketini Android assets'e yazar. Releases v0.1.0 test APK'sı. Fiziksel telefon, canlı veri servisleri, GLB/HTML içe aktarım ve performans henüz doğrulanmamıştır.
+
+## v0.1.1
+HTTP 502/503/504, 408/429 ve bağlantı hatalarında iki Overpass sunucusu sırayla denenir (overpass-api.de ve overpass.private.coffee). Başarısız veya eksik sorgu sonucu kaydedilmez. 400/403 gibi istemci/yetki hataları tekrar denenmez. Yedek sunucu durumu ekranda gösterilir. Harita boyutu otomatik küçültülmez. Sunucu kullanılabilirliği garanti değildir.
