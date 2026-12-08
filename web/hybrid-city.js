@@ -1,3 +1,4 @@
+import {makePlannedTile} from './planned-city.js';
 import {installInterchange} from './interchange.js';
 import {architecture} from './architecture.js';
 import {organicPoint,organicPath} from './organic-roads.js';
@@ -42,6 +43,7 @@ function taipeiTile(seed,style,r,config){let model=taipei({seed,sizeKm:r*2/1000,
  let elev=Array(81).fill(0),g=model.terrain.mountain;if(g?.positions?.length){for(let j=0;j<9;j++)for(let i=0;i<9;i++){let x=i*r/4,z=j*r/4,best=Infinity,h=0;for(let k=0;k<g.positions.length;k+=3){let d=(g.positions[k]-x)**2+(g.positions[k+2]-z)**2;if(d<best){best=d;h=g.positions[k+1]}}if(best<(r/4)**2)elev[j*9+i]=h}}
  return tileResult(w,r,r,r,r,seed,style,elev,'taipei')}
 export async function makeHybridTile(config,ix=0,iz=0){
+ if(config.cityEngine==='planned-v2'||config.planned)return makePlannedTile(config,ix,iz);
  let {seed,cityStyle:style,worldRadius:R}=config;
  if(config.cityEngine==='taipei'||R<=750){if(ix||iz)throw Error('Şehir sınırı');let t={...taipeiTile(seed,style,R,config),organic:!!config.organic};return installInterchange({... (config.coastal?applyCoast(t):t),interchange:!!config.interchange})}
  const e=await runtime(),population=Math.max(1000,Math.round((R*2)**2*.003)),data=input(e,{seed,population,profile:{density:style==='modern'?.85:style==='residential'?.35:.65,block_shape:config.organic?.72:.35,street_irregularity:config.organic?.63:.32,park_share:.10,rivers:1,relief:.45,metro_density:1,rail_density:1}});let session;

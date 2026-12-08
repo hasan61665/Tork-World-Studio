@@ -45,6 +45,11 @@ def poly(key,asset,normal=True):
                 raise RuntimeError("Required photograph could not be downloaded: "+asset) from error
 for k,a in [("asphalt","asphalt_02"),("walk","concrete_pavement"),("grass","leafy_grass"),("urban","dirty_concrete"),("roof","roof_tiles"),("roof2","grey_roof_tiles"),("roof3","dirty_concrete"),("brick","large_red_bricks")]:
     poly(k,a,normal=k not in ("roof2","roof3","brick"))
+for k,a in [('sand','sand_01'),('rock','rock_ground'),('snow','snow_02'),('trunk','tree_bark_03')]:
+    try:
+        poly(k,a,normal=False)
+    except Exception as e:
+        print('Optional nature surface unavailable:',k,e,flush=True)
 # Exterior wall scan, distinct from ground material. Real brick is the fallback.
 try:
     poly("plaster","painted_plaster_wall",normal=False)

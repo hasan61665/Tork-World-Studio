@@ -24,7 +24,7 @@ export function buildRoads(p){
  if(t.tunnel&&t.tunnel!=='no'||Number(t.layer||0)<0||t.railway==='subway'&&t.bridge!=='yes'){if(t.railway)tunnels.push({a,w:7,t});else excluded.elevated++;continue}if(t.railway||t.bridge&&t.bridge!=='no'||Number(t.layer||0)>0){bridges.push({a,w:t.railway?(Number(t.width)||7):roadWidth(t),t:t.railway&&t.bridge!=='yes'&&!(Number(t.layer)>0)?{...t,_lift:'.12'}:t});continue}
  const w=roadWidth(t),walk=foot.has(t.highway);ways.push({a,w,walk,t});
  }
- const graph=splitRoadCrossings(ways);let repaired=repairGround(graph.ways,!!p.synthetic);ways=repaired.ways;excluded.crossings=graph.count;excluded.repairedGaps=repaired.repaired;excluded.nearGaps=repaired.nearGaps;
+ const graph=splitRoadCrossings(ways);let repaired=repairGround(graph.ways,!!p.synthetic&&!p.planned);ways=repaired.ways;excluded.crossings=graph.count;excluded.repairedGaps=repaired.repaired;excluded.nearGaps=repaired.nearGaps;
  for(const {a,w,walk,t} of ways){roads.push({a,w});if(!walk)for(let i=0;i<a.length;i++){let k=key(a[i]);nodes.set(k,(nodes.get(k)||0)+(i===0||i===a.length-1?1:2))}}
  for(const {a,w,walk,t} of ways){let distance=0;for(let i=1;i<a.length;i++){let u=a[i-1],v=a[i],dx=v[0]-u[0],dz=v[1]-u[1],len=Math.hypot(dx,dz);if(len<.05)continue;
  put(walk?'path':'road',capsule(u,v,w));
@@ -59,7 +59,7 @@ export function buildRoads(p){
  return {cells,roads,bridges,tunnels,trafficRoads:ways.filter(w=>!w.walk&&w.w>=3.5),markers:markers.filter(q=>isWalk(...q)),excluded,isWalk,isRoad};
 }
 // Terrain and paved meshes use precisely the same triangle planes.
-export function terrainSampler(r,raw){const n=Math.ceil(r*2/GROUND_STEP),step=r*2/n,grid=new Float64Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)grid[j*(n+1)+i]=raw(-r+i*step,-r+j*step);
+export function terrainSampler(r,raw,spacing=GROUND_STEP){const n=Math.ceil(r*2/spacing),step=r*2/n,grid=new Float64Array((n+1)*(n+1));for(let j=0;j<=n;j++)for(let i=0;i<=n;i++)grid[j*(n+1)+i]=raw(-r+i*step,-r+j*step);
  const h=(x,z)=>{let u=Math.max(0,Math.min(n,(x+r)/step)),v=Math.max(0,Math.min(n,(z+r)/step)),i=Math.min(n-1,Math.floor(u)),j=Math.min(n-1,Math.floor(v)),s=u-i,t=v-j,k=j*(n+1)+i,a=grid[k],b=grid[k+1],c=grid[k+n+1],d=grid[k+n+2];return t>=s?a+(c-a)*t+(d-c)*s:a+(b-a)*s+(d-b)*t};
  return {h,n,step,r};
 }
