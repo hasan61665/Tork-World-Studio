@@ -26,14 +26,24 @@ def add(key,data,source,normal=False):
     raw=b.getvalue();out[key]="data:image/jpeg;base64,"+base64.b64encode(raw).decode()
     credits.append({"key":key,"source":source,"license":"CC0","sha256":hashlib.sha256(raw).hexdigest()})
 def poly(key,asset,normal=True):
-    api=json.loads(fetch("https://api.polyhaven.com/files/"+asset))
+    # Use the documented public download paths; the metadata API is not
+    # required and can return errors/non-texture responses.
     for mapname,suffix in [("diff",""),("nor_gl","_normal")] if normal else [("diff","")]:
-        entry=api[mapname]["1k"];item=entry.get("jpg") or entry.get("png")
-        if not item: raise ValueError("Missing 1K image: "+asset+" "+mapname)
-        data=fetch(item["url"])
-        if item.get("md5") and hashlib.md5(data).hexdigest()!=item["md5"]: raise ValueError("Checksum mismatch")
-        add(key+suffix,data,"https://polyhaven.com/a/"+asset,suffix!="")
-for k,a in [("asphalt","asphalt_02"),("walk","concrete_pavement_03"),("grass","leafy_grass"),("urban","dirty_concrete"),("roof","clay_roof_tiles_02"),("roof2","grey_roof_tiles"),("roof3","dirty_concrete"),("brick","red_bricks_04")]:
+        error=None
+        for ext in ("jpg","png"):
+            url=f"https://dl.polyhaven.org/file/ph-assets/Textures/{ext}/1k/{asset}/{asset}_{mapname}_1k.{ext}"
+            try:
+                print("Downloading",key+suffix,url,flush=True)
+                add(key+suffix,fetch(url),"https://polyhaven.com/a/"+asset,suffix!="")
+                break
+            except Exception as e:
+                error=e
+        else:
+            if suffix:
+                print("Optional normal map unavailable:",asset,error,flush=True)
+            else:
+                raise RuntimeError("Required photograph could not be downloaded: "+asset) from error
+for k,a in [("asphalt","asphalt_02"),("walk","concrete_pavement"),("grass","leafy_grass"),("urban","dirty_concrete"),("roof","roof_tiles"),("roof2","grey_roof_tiles"),("roof3","dirty_concrete"),("brick","large_red_bricks")]:
     poly(k,a,normal=k not in ("roof2","roof3","brick"))
 # Full facade textures, CC0 urban pack by Scouser. Download the archive once,
 # keep only actual facade image files; do not include doors, shutters or construction views.
@@ -55,7 +65,18 @@ for n in names:
     except Exception as e: print("Skipping invalid facade",n,e)
 if idx<5:raise RuntimeError("Not enough usable facade photographs/textures")
 # A separately documented actual window photograph.
-add("window",fetch("https://opengameart.org/sites/default/files/window1.png"),"https://opengameart.org/content/window-texture")
+for url in ["https://opengameart.org/sites/default/files/window1.png","https://lpc.opengameart.org/sites/default/files/window1.png"]:
+    try:
+        add("window",fetch(url),"https://opengameart.org/content/window-texture");break
+    except Exception as e: print("Window endpoint unavailable:",e)
+else:
+    # Actual photo-derived facade remains available; use it for the window
+    # plane rather than failing the entire build on an optional image.
+    print("Standalone window photograph unavailable; using a crop of facade",flush=True)
+    raw=base64.b64decode(out["wall0"].split(",",1)[1])
+    with Image.open(io.BytesIO(raw)) as im:
+        w,h=im.size;b=io.BytesIO();im.crop((w//3,h//3,w*2//3,h*2//3)).save(b,"PNG")
+    add("window",b.getvalue(),next(c["source"] for c in credits if c["key"]=="wall0"))
 ROOT.joinpath("photo-data.generated.js").write_text("export const photoData="+json.dumps(out,separators=(",",":"))+";\nexport const facadeCount="+str(idx)+";\n")
 lic=pathlib.Path("app/src/main/assets/licenses");lic.mkdir(parents=True,exist_ok=True)
 (lic/"photographic-textures.json").write_text(json.dumps(credits,indent=2))
