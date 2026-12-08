@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Tree,TreeType,Billboard} from '../../vendor/ez-tree/src/lib/index.js';
+import {Tree,TreeType,Billboard} from './ez-tree.generated.js';
 // Real upstream generator, using the project's own baked textures and instancing.
 export function ezGeometry(kind,detail,seed){
  const tree=new Tree(),o=tree.options,pine=kind==='pine',tall=kind==='tall',shrub=kind==='shrub';

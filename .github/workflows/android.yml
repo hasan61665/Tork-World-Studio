@@ -32,6 +32,7 @@ jobs:
           git -C vendor/ez-tree checkout --detach dcf309bd86bd521083d9c70f01f2de45fdc7c457
           mkdir -p app/src/main/assets/licenses
           cp vendor/ez-tree/LICENSE app/src/main/assets/licenses/ez-tree-engine.txt
+          npx esbuild vendor/ez-tree/src/lib/index.js --bundle --platform=neutral --format=esm --external:three --external:three/* --outfile=web/terrain-studio/ez-tree.generated.js
       - run: npm test
       - uses: actions/setup-python@v5
         with:
