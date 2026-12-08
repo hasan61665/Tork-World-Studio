@@ -45,38 +45,18 @@ def poly(key,asset,normal=True):
                 raise RuntimeError("Required photograph could not be downloaded: "+asset) from error
 for k,a in [("asphalt","asphalt_02"),("walk","concrete_pavement"),("grass","leafy_grass"),("urban","dirty_concrete"),("roof","roof_tiles"),("roof2","grey_roof_tiles"),("roof3","dirty_concrete"),("brick","large_red_bricks")]:
     poly(k,a,normal=k not in ("roof2","roof3","brick"))
-# Full facade textures, CC0 urban pack by Scouser. Download the archive once,
-# keep only actual facade image files; do not include doors, shutters or construction views.
-urls=["https://opengameart.org/sites/default/files/buildings-apartments-shopfronts-shutters.zip","https://lpc.opengameart.org/sites/default/files/buildings-apartments-shopfronts-shutters.zip"]
-archive=None
-for url in urls:
-    try: archive=zipfile.ZipFile(io.BytesIO(fetch(url)));break
-    except Exception as e: print("Archive endpoint unavailable:",e)
-if archive is None: raise RuntimeError("Could not obtain urban texture pack")
-names=[n for n in archive.namelist() if re.search(r"\.(png|jpe?g)$",n,re.I) and re.search(r"(building|apartment|house|facade)",pathlib.PurePosixPath(n).name,re.I) and not re.search(r"(construction|normal|rough|bump|height|specular|roof|shutter|door|window|preview|thumb)",pathlib.PurePosixPath(n).name,re.I)]
-names=sorted(names,key=lambda n:(not bool(re.search(r"(house|apartment|residential|flat)",n,re.I)),n.lower()))
-used=set();idx=0
-for n in names:
-    if idx>=30:break
-    if pathlib.PurePosixPath(n).name.lower() in used:continue
-    try:
-        add("wall"+str(idx),archive.read(n),"https://opengameart.org/content/free-urban-textures-buildings-apartments-shop-fronts#"+n)
-        idx+=1;used.add(pathlib.PurePosixPath(n).name.lower())
-    except Exception as e: print("Skipping invalid facade",n,e)
-if idx<5:raise RuntimeError("Not enough usable facade photographs/textures")
-# A separately documented actual window photograph.
-for url in ["https://opengameart.org/sites/default/files/window1.png","https://lpc.opengameart.org/sites/default/files/window1.png"]:
-    try:
-        add("window",fetch(url),"https://opengameart.org/content/window-texture");break
-    except Exception as e: print("Window endpoint unavailable:",e)
-else:
-    # Actual photo-derived facade remains available; use it for the window
-    # plane rather than failing the entire build on an optional image.
-    print("Standalone window photograph unavailable; using a crop of facade",flush=True)
-    raw=base64.b64decode(out["wall0"].split(",",1)[1])
-    with Image.open(io.BytesIO(raw)) as im:
-        w,h=im.size;b=io.BytesIO();im.crop((w//3,h//3,w*2//3,h*2//3)).save(b,"PNG")
-    add("window",b.getvalue(),next(c["source"] for c in credits if c["key"]=="wall0"))
+# Individual CC0 photographic openings; full building photographs are no longer stretched onto arbitrary walls.
+def opening(key,name,source):
+    for host in ["https://opengameart.org","https://lpc.opengameart.org"]:
+        try:
+            add(key,fetch(host+"/sites/default/files/"+name),source);return
+        except Exception as e: print("Opening photo unavailable:",key,e,flush=True)
+    # A real wall texture and a correctly sized neutral geometric opening remain.
+    # Never pass a random facade crop off as a window.
+    print("Optional opening texture missing:",key,flush=True)
+opening("window","window1.png","https://opengameart.org/content/window-texture")
+opening("door","door931-fixed.jpg","https://opengameart.org/content/3-burningwell-door-textures-high-resolution")
+idx=0
 ROOT.joinpath("photo-data.generated.js").write_text("export const photoData="+json.dumps(out,separators=(",",":"))+";\nexport const facadeCount="+str(idx)+";\n")
 lic=pathlib.Path("app/src/main/assets/licenses");lic.mkdir(parents=True,exist_ok=True)
 (lic/"photographic-textures.json").write_text(json.dumps(credits,indent=2))
