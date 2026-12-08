@@ -15,6 +15,17 @@ jobs:
           node-version: '22'
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: .photo-cache
+          key: tork-photo-textures-v1
+      - name: Prepare genuine photographic textures
+        run: |
+          python -m pip install Pillow==11.3.0
+          python scripts/prepare_photos.py
       - run: npm run build
       - name: Bundle third party license
         run: |
@@ -52,8 +63,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.3.0 >/dev/null 2>&1; then
-            gh release upload v0.3.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.4.0 >/dev/null 2>&1; then
+            gh release upload v0.4.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.3.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.3" --notes "Experimental Android build. OSM-based worlds 1.5–30 km, on-demand cached regions, embedded GLB and selectable 1.5–5 km offline HTML exports. Real device testing required." --prerelease
+            gh release create v0.4.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.4" --notes "Experimental Android build. Photo-derived texture pack, facade variation, raised sidewalks and street lighting. Offline HTML region export retained. Real device testing required." --prerelease
           fi

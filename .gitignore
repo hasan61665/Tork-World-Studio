@@ -4,3 +4,6 @@ app/build/
 app/src/main/assets/world.bundle.js
 app/src/main/assets/licenses/
 local.properties
+
+.photo-cache/
+web/photo-data.generated.js
