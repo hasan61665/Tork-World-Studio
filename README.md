@@ -1,1 +1,14 @@
-# Tork-World-Studio
+# Tork World Studio v0.1
+Türkçe Android 9+ uygulaması. Açık gri dikey menüler; keşif ekranında otomatik yatay tam ekran. Solda dokununca çıkan joystick; sağ ekranda parmak sürükleyerek bakış, kamera düğmesi yok. WebGL2/Three.js yerel paket.
+## Kullanım
+Yeni Dünya > şehir araması veya elle koordinat gir > 500 m / 1 km / 1,5 km kare bölge oluştur. Harita indirildikten sonra Projeler bölümünde kalır ve uçak modunda açılabilir. Arama GeoNames/Open-Meteo, bina ve yol verileri Overpass/OpenStreetMap, yükseklik isteğe bağlı Copernicus DEM/Open-Meteo. Servis hatasında boş dünya uydurulmaz; DEM alınamazsa düz arazi kullanılır ve belirtilir.
+## Özellikler
+- Gerçek bina ayak izleri ve yol eksenleri; varsa yükseklik/kat verisi. Otomatik tekrarlanan pencere/cephe, çatı, asfalt, kaldırım, çimen ve ağaç dokuları. Binaların gerçek fotoğrafı veya mimari ayrıntılarının birebir kopyası değildir.
+- İlk şahıs yürüyüş, bina çarpışması, minimap, duraklatma, gündüz/gece ve hassasiyet ayarları.
+- Geometriler malzeme ve 100 m hücreye göre gruplanır; görüş alanı ayıklaması, uzak sis, piksel oranı ve kare hızı sınırı. İlk sürüm tüm seçili küçük bölgeyi RAM'e alır; gerçek dinamik parça akışı, araç sürüşü, NPC ve ayrıntılı şehir editörü henüz yok.
+- Tek dosyalı dokulu GLB (glTF 2.0) ve tek HTML5 (JavaScript, CSS ve harita verisi gömülü) dışa aktarımı. Tarayıcıda HTML açılırken WebGL2 gerekir.
+## Veri koşulları
+OpenStreetMap contributors / ODbL: https://www.openstreetmap.org/copyright — dışa aktarılan harita türevlerinin lisans/attribution yükümlülükleri geçerlidir. Overpass kamu sunucusu test amaçlı, küçük kullanıcı başlatımlı istekler, toplu indirme veya ticari ölçek için kendi servisiniz gerekir.
+Open-Meteo GeoNames arama ve Copernicus DEM: https://open-meteo.com/en/docs ; ücretsiz uç noktalar ticari olmayan kullanım içindir. Ticari dağıtım için uygun veri servis planı/alternatif gereklidir. Three.js MIT: https://github.com/mrdoob/three.js.
+## Derleme
+GitHub Actions Node 22, npm, Java 17, Gradle 8.9 ve SDK 35. npm test koordinat, yükseklik ve çarpışma hesaplarını kontrol eder. npm run build yerel Three.js paketini Android assets'e yazar. Releases v0.1.0 test APK'sı. Fiziksel telefon, canlı veri servisleri, GLB/HTML içe aktarım ve performans henüz doğrulanmamıştır.

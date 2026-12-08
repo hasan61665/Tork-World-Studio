@@ -1,0 +1,54 @@
+name: Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Bundle third party license
+        run: |
+          mkdir -p app/src/main/assets/licenses
+          cp node_modules/three/LICENSE app/src/main/assets/licenses/three.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then MANAGER=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1); fi
+          "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle :app:assembleDebug
+      - name: Verify offline renderer
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/world.bundle.js'
+          cp app/build/outputs/apk/debug/app-debug.apk Tork-World-Studio.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tork-World-Studio-APK
+          path: Tork-World-Studio.apk
+      - name: Publish test APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release upload v0.1.0 Tork-World-Studio.apk --clobber
+          else
+            gh release create v0.1.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.1" --notes "Experimental Android build. OSM-based 3D worlds, offline exploration, embedded GLB and HTML export. Real device testing required." --prerelease
+          fi
