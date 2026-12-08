@@ -1,5 +1,6 @@
 export function local(lat,lon,p){return [(lon-p.lon)*111320*Math.cos(p.lat*Math.PI/180),(p.lat-lat)*111320]}
-export function elevation(p,x,z){const h=p.elevation;if(!Array.isArray(h)||h.length!==81||!h.every(Number.isFinite))return 0;const r=p.radius,u=Math.max(0,Math.min(8,(x+r)*4/r)),v=Math.max(0,Math.min(8,(z+r)*4/r)),a=Math.min(7,Math.floor(u)),b=Math.min(7,Math.floor(v)),s=u-a,t=v-b;return ((1-s)*h[b*9+a]+s*h[b*9+a+1])*(1-t)+((1-s)*h[(b+1)*9+a]+s*h[(b+1)*9+a+1])*t-h[40]}
+const validHeights=new WeakMap();
+export function elevation(p,x,z){const h=p.elevation;let valid=validHeights.get(p);if(valid===undefined){valid=Array.isArray(h)&&h.length===81&&h.every(Number.isFinite);validHeights.set(p,valid)}if(!valid)return 0;const r=p.radius,u=Math.max(0,Math.min(8,(x+r)*4/r)),v=Math.max(0,Math.min(8,(z+r)*4/r)),a=Math.min(7,Math.floor(u)),b=Math.min(7,Math.floor(v)),s=u-a,t=v-b;return ((1-s)*h[b*9+a]+s*h[b*9+a+1])*(1-t)+((1-s)*h[(b+1)*9+a]+s*h[(b+1)*9+a+1])*t-h[40]}
 export function points(e,p){const a=(e.geometry||[]).filter(q=>Number.isFinite(q.lat)&&Number.isFinite(q.lon)).map(q=>local(q.lat,q.lon,p));return a.filter((q,i)=>i===0||Math.hypot(q[0]-a[i-1][0],q[1]-a[i-1][1])>.05)}
 export function ring(a){if(a.length>2&&Math.hypot(a[0][0]-a.at(-1)[0],a[0][1]-a.at(-1)[1])<.1)return a.slice(0,-1);return a}
 export function inside(x,z,a){let hit=false;for(let i=0,j=a.length-1;i<a.length;j=i++){const u=a[i],v=a[j];if((u[1]>z)!==(v[1]>z)&&x<(v[0]-u[0])*(z-u[1])/(v[1]-u[1])+u[0])hit=!hit}return hit}
