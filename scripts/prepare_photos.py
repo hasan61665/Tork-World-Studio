@@ -50,6 +50,12 @@ try:
     poly("plaster","painted_plaster_wall",normal=False)
 except Exception as e:
     print("Optional plaster scan unavailable; using real brick:",e,flush=True)
+# Optional additional real facade materials; failure retains the existing wall photograph.
+for k,a in [("concreteWall","concrete_wall_007"),("metalWall","corrugated_metal_02"),("stoneWall","stone_wall"),("woodWall","wood_planks")]:
+    try:
+        poly(k,a,normal=False)
+    except Exception as e:
+        print("Optional facade surface unavailable:",k,e,flush=True)
 # Individual CC0 photographic openings; full building photographs are no longer stretched onto arbitrary walls.
 def opening(key,name,source):
     for host in ["https://opengameart.org","https://lpc.opengameart.org"]:
