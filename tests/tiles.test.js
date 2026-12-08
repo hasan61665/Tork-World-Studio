@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {normalizeKm,tileAt,tileOffset,withinWorld,tileElevationOffset} from '../web/tiles.js';
+import {local,validProject} from '../web/geo.js';
+test('size and chunk boundaries',()=>{assert.equal(normalizeKm(99),30);assert.equal(normalizeKm(.5),1.5);assert.equal(normalizeKm(6.24),6);assert.deepEqual(tileAt(501,-501),[1,-1]);assert.deepEqual(tileOffset(1,-1),[1000,-1000]);assert(withinWorld(14998,0,15000));assert(!withinWorld(15001,0,15000));assert(validProject({lat:41,lon:29,radius:750,worldRadius:15000,osm:{elements:[]}}))});
+test('common longitude scale and elevation offset',()=>{const lat=41,lon=29,cos=Math.cos(lat*Math.PI/180),p={lat:lat-1000/111320,lon:lon+1000/(111320*cos),projectionLat:lat};const q=local(lat,lon,p);assert(Math.abs(q[0]+1000)<.001&&Math.abs(q[1]+1000)<.001);const a=Array(81).fill(80),b=Array(81).fill(120);assert.equal(tileElevationOffset({elevation:a},{elevation:b}),40)});

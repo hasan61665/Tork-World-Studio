@@ -52,8 +52,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.1.1 >/dev/null 2>&1; then
-            gh release upload v0.1.1 Tork-World-Studio.apk --clobber
+          if gh release view v0.2.0 >/dev/null 2>&1; then
+            gh release upload v0.2.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.1.1 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.1.1" --notes "Experimental Android build. OSM-based 3D worlds, offline exploration, embedded GLB and HTML export. Real device testing required." --prerelease
+            gh release create v0.2.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.2" --notes "Experimental Android build. OSM-based worlds 1.5–30 km, on-demand cached regions, embedded GLB and HTML center-region export. Real device testing required." --prerelease
           fi

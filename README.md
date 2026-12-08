@@ -15,3 +15,6 @@ GitHub Actions Node 22, npm, Java 17, Gradle 8.9 ve SDK 35. npm test koordinat, 
 
 ## v0.1.1
 HTTP 502/503/504, 408/429 ve bağlantı hatalarında iki Overpass sunucusu sırayla denenir (overpass-api.de ve overpass.private.coffee). Başarısız veya eksik sorgu sonucu kaydedilmez. 400/403 gibi istemci/yetki hataları tekrar denenmez. Yedek sunucu durumu ekranda gösterilir. Harita boyutu otomatik küçültülmez. Sunucu kullanılabilirliği garanti değildir.
+
+## v0.2 – Büyük dünyalar
+Ayarlar ve dünya oluşturma ekranında 1,5–30 km kare dünya boyutu (0,5 km artış). Merkez 1,5 km indirilir. 1 km aralıkla 1,5 km örtüşen veri pencereleri, yürürken tek tek istenir, diske kaydedilir ve bir önceki sahne boşaltılır. Yalnızca kayıtlı bölgeler çevrimdışı kullanılabilir. İnternet veya sunucu hatasında mevcut bölgede kalınır; başarısız geçiş 60 saniye sonra tekrar denenebilir. Tüm dünya toplu olarak indirilmez; GLB ve HTML dışa aktarım şimdilik merkez 1,5 km ile sınırlı. Yükseklik örnekleri farklı bölgeler arasında yaklaşık olup geçişte fark oluşabilir. Kamu Overpass sunucuları toplu kullanım için uygun değildir. Fiziksel cihaz testi gerekli.

@@ -20,6 +20,6 @@ final class MapFallback {
     last=e;
    }
   }
-  throw new IOException("İki harita sunucusundan da yanıt alınamadı. İnternet bağlantını kontrol et veya 500 × 500 m alanı daha sonra dene. Son hata: "+(last==null?"Bilinmiyor":last.getMessage()),last);
+  throw new IOException("İki harita sunucusundan da yanıt alınamadı. İnternet bağlantını kontrol et veya daha sonra tekrar dene. Son hata: "+(last==null?"Bilinmiyor":last.getMessage()),last);
  }
 }
