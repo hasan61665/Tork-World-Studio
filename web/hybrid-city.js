@@ -1,3 +1,4 @@
+import {installInterchange} from './interchange.js';
 import {architecture} from './architecture.js';
 import {organicPoint,organicPath} from './organic-roads.js';
 import {applyCoast} from './coastal.js';
@@ -42,7 +43,7 @@ function taipeiTile(seed,style,r,config){let model=taipei({seed,sizeKm:r*2/1000,
  return tileResult(w,r,r,r,r,seed,style,elev,'taipei')}
 export async function makeHybridTile(config,ix=0,iz=0){
  let {seed,cityStyle:style,worldRadius:R}=config;
- if(config.cityEngine==='taipei'||R<=750){if(ix||iz)throw Error('Şehir sınırı');let t={...taipeiTile(seed,style,R,config),organic:!!config.organic};return config.coastal?applyCoast(t):t}
+ if(config.cityEngine==='taipei'||R<=750){if(ix||iz)throw Error('Şehir sınırı');let t={...taipeiTile(seed,style,R,config),organic:!!config.organic};return installInterchange({... (config.coastal?applyCoast(t):t),interchange:!!config.interchange})}
  const e=await runtime(),population=Math.max(1000,Math.round((R*2)**2*.003)),data=input(e,{seed,population,profile:{density:style==='modern'?.85:style==='residential'?.35:.65,block_shape:config.organic?.72:.35,street_irregularity:config.organic?.63:.32,park_share:.10,rivers:1,relief:.45,metro_density:1,rail_density:1}});let session;
  try{session=e.city_generate(data.p);if(!session)throw Error('City Seed: '+read(e,e.city_last_error()));
  const city=JSON.parse(read(e,e.city_json(session))),side=Math.sqrt(population/.003),cx=side/2+ix*1000,cz=side/2+iz*1000,r=750,w=writer(cx,cz,r,config);
@@ -55,6 +56,6 @@ export async function makeHybridTile(config,ix=0,iz=0){
  // corridor for a local Taipei-style elevated line, with the same 8 m deck.
  if(!city.networks.some(n=>n.id==='metro'||n.id==='rail')){let mid=side/2,edges=city.edges.map(s=>({s,a:point(city.nodes[s.a].pos),b:point(city.nodes[s.b].pos)}));let nearest=edges.sort((a,b)=>Math.hypot((a.a[0]+a.b[0])/2-mid,(a.a[1]+a.b[1])/2-mid)-Math.hypot((b.a[0]+b.b[0])/2-mid,(b.a[1]+b.b[1])/2-mid))[0];if(nearest){w.line({highway:'service',railway:'light_rail',bridge:'yes',layer:'1',_lift:'8',width:'7'},nearest.a,nearest.b);w.line({highway:'service',railway:'subway',tunnel:'yes',layer:'-1',width:'7'},nearest.a,nearest.b)}}
  let elevation=[];for(let j=0;j<9;j++)for(let i=0;i<9;i++)elevation.push(gridHeight(city.terrain,cx-r+i*r/4,cz-r+j*r/4));
- let t={...tileResult(w,r,cx,cz,R,seed,style,elevation,'city-seed'),organic:!!config.organic};return config.coastal?applyCoast(t):t
+ let t={...tileResult(w,r,cx,cz,R,seed,style,elevation,'city-seed'),organic:!!config.organic};return ix===0&&iz===0?installInterchange({... (config.coastal?applyCoast(t):t),interchange:!!config.interchange}):{...(config.coastal?applyCoast(t):t),interchange:!!config.interchange}
  }finally{if(session)e.city_free(session);data.free()}
 }

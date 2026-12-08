@@ -42,8 +42,8 @@ export function splitRoadCrossings(ways,cell=50){
  for(let ids of grid.values())for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){let ia=ids[i],ib=ids[j],k=ia+':'+ib;if(seen.has(k))continue;seen.add(k);let A=segs[ia],B=segs[ib];if(A.w===B.w&&Math.abs(A.i-B.i)<=1)continue;
  let rx=A.b[0]-A.a[0],rz=A.b[1]-A.a[1],sx=B.b[0]-B.a[0],sz=B.b[1]-B.a[1],den=rx*sz-rz*sx;if(Math.abs(den)<1e-9)continue;
  let dx=B.a[0]-A.a[0],dz=B.a[1]-A.a[1],ta=(dx*sz-dz*sx)/den,tb=(dx*rz-dz*rx)/den;
- if(!(ta*A.L>.05&&ta*A.L<A.L-.05&&tb*B.L>.05&&tb*B.L<B.L-.05))continue;
- let q=[A.a[0]+ta*rx,A.a[1]+ta*rz];add(A,ta,q);add(B,tb,q);count++}
+ if(ta< -1e-7||ta>1+1e-7||tb< -1e-7||tb>1+1e-7)continue;let ai=ta*A.L>.05&&ta*A.L<A.L-.05,bi=tb*B.L>.05&&tb*B.L<B.L-.05;if(!ai&&!bi)continue;
+ let q=[A.a[0]+ta*rx,A.a[1]+ta*rz];if(ai)add(A,ta,q);if(bi)add(B,tb,q);count++}
  return {count,ways:ways.map((w,wi)=>{let a=[w.a[0]];for(let i=1;i<w.a.length;i++){let q=cuts.get(wi+':'+i)||[];q.sort((a,b)=>a.t-b.t);for(let v of q)if(Math.hypot(v.q[0]-a.at(-1)[0],v.q[1]-a.at(-1)[1])>.02)a.push(v.q);a.push(w.a[i])}return {...w,a}})}
 }
 // Original mobile roof mesh, limited to nearly rectangular surveyed outlines.

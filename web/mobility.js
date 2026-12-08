@@ -3,8 +3,8 @@ import * as T from 'three';
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),key=p=>Math.round(p.x*2)+':'+Math.round(p.z*2)+':'+Math.round(p.y*2);
 export function projection(x,z,a,b){let dx=b.x-a.x,dz=b.z-a.z,L=dx*dx+dz*dz,t=L?Math.min(1,Math.max(0,((x-a.x)*dx+(z-a.z)*dz)/L)):0;return {t,d:Math.hypot(x-a.x-dx*t,z-a.z-dz*t),y:a.y+(b.y-a.y)*t}}
 export function walkSurface(x,z,previous,ground,blocked,segments){let candidates=[];if(!blocked&&Math.abs(ground-previous)<=1.25)candidates.push(ground);for(let v of segments){if(v.d?.b?.t?.railway||v.railway)continue;let q=projection(x,z,v.a,v.b);if(q.d<Math.max(.3,v.w-.43)&&Math.abs(q.y-previous)<=.75)candidates.push(q.y)}if(!candidates.length)return null;let rise=candidates.filter(y=>y>ground+.025&&Math.abs(y-previous)<=.4);if(rise.length&&previous>=ground-.25)return rise.sort((a,b)=>Math.abs(a-previous)-Math.abs(b-previous))[0];return candidates.sort((a,b)=>Math.abs(a-previous)-Math.abs(b-previous))[0]}
-export function routeGraph(paths){let nodes=new Map(),edges=[];function at(p){let k=key(p);if(!nodes.has(k))nodes.set(k,{p,next:[]});return nodes.get(k)}
- for(let p of paths)for(let j=1;j<p.length;j++){let a=at(p[j-1]),b=at(p[j]),L=dist(a.p,b.p);if(a===b||L<.5)continue;let f={a,b,L},r={a:b,b:a,L};a.next.push(f);b.next.push(r);edges.push(f,r)}
+export function routeGraph(paths){let nodes=new Map(),edges=[],seen=new Set();function at(p){let k=key(p);if(!nodes.has(k))nodes.set(k,{p,next:[]});return nodes.get(k)}
+ for(let p of paths)for(let j=1;j<p.length;j++){let a=at(p[j-1]),b=at(p[j]),L=dist(a.p,b.p);if(a===b||L<.5)continue;let k=[key(a.p),key(b.p)].sort().join('|');if(seen.has(k))continue;seen.add(k);let f={a,b,L},r={a:b,b:a,L};a.next.push(f);b.next.push(r);edges.push(f,r)}
  return {nodes,edges}}
 export function sampleRoute(edge,t,offset=0){let a=edge.a.p,b=edge.b.p,dx=b.x-a.x,dz=b.z-a.z,L=edge.L;return {x:a.x+dx*t-dz/L*offset,y:a.y+(b.y-a.y)*t,z:a.z+dz*t+dx/L*offset,yaw:Math.atan2(dx,dz)}}
 export function makeTraffic(world,quality){

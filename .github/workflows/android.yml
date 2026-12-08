@@ -81,8 +81,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.11.0 >/dev/null 2>&1; then
-            gh release upload v0.11.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.12.0 >/dev/null 2>&1; then
+            gh release upload v0.12.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.11.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.11.0" --notes "Organic layout, waterfront boulevard and setbacks, architecture families and PMREM lighting; selected MIT/Apache source ports. Offline HTML export retained. Real device testing required." --prerelease
+            gh release create v0.12.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.12.0" --notes "Synthetic multi-level interchange where terrain permits; regional road audit and small-gap repair; distance-based LOD; on-device benchmark. Physical device test pending." --prerelease
           fi

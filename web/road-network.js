@@ -1,3 +1,4 @@
+import {repairGround} from './road-audit.js';
 import * as pc from './integer-polygons.js';
 import {points,ring,roadWidth,inside} from './geo.js';
 import {splitRoadCrossings,isBuilding,bottomHeight} from './city-layout.js';
@@ -23,7 +24,7 @@ export function buildRoads(p){
  if(t.tunnel&&t.tunnel!=='no'||Number(t.layer||0)<0||t.railway==='subway'&&t.bridge!=='yes'){if(t.railway)tunnels.push({a,w:7,t});else excluded.elevated++;continue}if(t.railway||t.bridge&&t.bridge!=='no'||Number(t.layer||0)>0){bridges.push({a,w:t.railway?(Number(t.width)||7):roadWidth(t),t:t.railway&&t.bridge!=='yes'&&!(Number(t.layer)>0)?{...t,_lift:'.12'}:t});continue}
  const w=roadWidth(t),walk=foot.has(t.highway);ways.push({a,w,walk,t});
  }
- const graph=splitRoadCrossings(ways);ways=graph.ways;excluded.crossings=graph.count;
+ const graph=splitRoadCrossings(ways);let repaired=repairGround(graph.ways,!!p.synthetic);ways=repaired.ways;excluded.crossings=graph.count;excluded.repairedGaps=repaired.repaired;excluded.nearGaps=repaired.nearGaps;
  for(const {a,w,walk,t} of ways){roads.push({a,w});if(!walk)for(let i=0;i<a.length;i++){let k=key(a[i]);nodes.set(k,(nodes.get(k)||0)+(i===0||i===a.length-1?1:2))}}
  for(const {a,w,walk,t} of ways){let distance=0;for(let i=1;i<a.length;i++){let u=a[i-1],v=a[i],dx=v[0]-u[0],dz=v[1]-u[1],len=Math.hypot(dx,dz);if(len<.05)continue;
  put(walk?'path':'road',capsule(u,v,w));

@@ -34,6 +34,8 @@ public final class MainActivity extends Activity {
  void writeJson(File f,String raw)throws IOException{File tmp=new File(f.getPath()+".part");try{try(FileOutputStream out=new FileOutputStream(tmp)){out.write(raw.getBytes(StandardCharsets.UTF_8));}if(!tmp.renameTo(f))throw new IOException("Bölge kaydedilemedi");}finally{tmp.delete();}}
 
  final class Bridge{
+ @JavascriptInterface public String performanceMemory(){try{ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo m=new ActivityManager.MemoryInfo();am.getMemoryInfo(m);android.os.Debug.MemoryInfo d=new android.os.Debug.MemoryInfo();android.os.Debug.getMemoryInfo(d);return new JSONObject().put("appProcessPssMB",d.getTotalPss()/1024.0).put("deviceAvailableMB",m.availMem/1048576L).put("deviceTotalMB",m.totalMem/1048576L).put("lowMemory",m.lowMemory).put("model",Build.MODEL).put("android",Build.VERSION.RELEASE).toString();}catch(Exception e){return "{}";}}
+
  @JavascriptInterface public void search(String id,String query){submit(id,()->{String q=query.trim();if(q.length()<2||q.length()>100)throw new IOException("Şehir adını girin.");return http("https://geocoding-api.open-meteo.com/v1/search?count=8&language=tr&format=json&name="+enc(q),null,500000);});}
  @JavascriptInterface public void download(String id,double lat,double lon,int radius){submit(id,()->downloadRegion(lat,lon,radius,lat,true));}
  @JavascriptInterface public void tile(String id,String key,int ix,int iz){submit(id,()->{
