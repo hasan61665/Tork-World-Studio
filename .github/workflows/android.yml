@@ -89,8 +89,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.13.0 >/dev/null 2>&1; then
-            gh release upload v0.13.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.14.0 >/dev/null 2>&1; then
+            gh release upload v0.14.0 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.13.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.13.0" --notes "Terrain-first connected city planner, Terrain Studio source integration, nature trees and clipped water mesh. Physical device testing pending." --prerelease
+            gh release create v0.14.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.14.0" --notes "Terranian hosted-app launcher, isolated landscape WebView and optional touch driving controls. Existing offline Tork engine unchanged. External service and physical-device validation pending." --prerelease
           fi
