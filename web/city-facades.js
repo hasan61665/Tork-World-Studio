@@ -1,3 +1,4 @@
+import {mapGrid} from './generate-map.js';
 import {volumeMetrics} from './citygen-geometry.js';
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const styles={
@@ -34,12 +35,12 @@ export function classifyBuilding(t,pts,H,id){
 function dist(a,b){return [0,8,16].reduce((s,k)=>s+(((a>>k)&255)-((b>>k)&255))**2,0)}
 // Metric layout. A rectangular control layout describes each facade before photos are composed.
 // Independently implemented; no City Builder source or AI weights copied.
-export function facadePlan(length,H,levels,style,entrance){
+export function facadePlan(length,H,levels,style,entrance,generateMap=false){
  const s=styles[style]||styles.apartment;
  let floors=Number.isFinite(levels)&&levels>0?clamp(Math.round(levels),1,60):clamp(Math.round(H/3.1),1,60);
  if(H/floors<2.1||H/floors>5.2)floors=clamp(Math.round(H/3.1),1,60);
- const floor=H/floors,cols=style==='blank'||length<1.8?0:Math.max(1,Math.round(length/s.spacing)),bay=cols?length/cols:length,doorCol=Math.floor(cols/2);
- const w=cols?Math.min(s.w,bay*.82):0,h=Math.min(s.h,floor*.78),sill=clamp(s.sill,.18,Math.max(.18,floor-h-.17));
+ const grid=generateMap?mapGrid(length,H,levels):null;if(grid&&H/grid.floors>=2.1&&H/grid.floors<=5.2)floors=grid.floors;const floor=H/floors,cols=style==='blank'||length<1.8?0:grid?grid.cols:Math.max(1,Math.round(length/s.spacing)),bay=cols?length/cols:length,doorCol=Math.floor(cols/2);
+ const w=cols?Math.min(s.w,bay*(grid?1-2*grid.margin:.82)):0,h=Math.min(s.h,floor*(grid?1-2*grid.margin:.78)),sill=clamp(s.sill,.18,Math.max(.18,floor-h-.17));
  return {floors,floor,cols,bay,w,h,sill,doorCol,door:entrance&&length>=2.6&&H>=2.4,frame:s.frame,ledge:s.ledge,style};
 }
 // Quantized metric proportions restrict texture memory; UVs map to physical floor/bay extents.
