@@ -5,3 +5,6 @@ test('OSM stats and automatic style',()=>{const c=mapContext(p);assert.equal(c.n
 test('terrain and preset survive area transfer without mutating raw geometry',()=>{const s=mapSpec(p,'european',false),a=applyMapSpec(p,s);assert.equal(a.elevation,null);assert.equal(a.osm,p.osm);assert.equal(p.elevation.length,81);assert.equal(applyMapSpec(p,s).generateMap.style,'european');assert.equal(mapReport(a).quality.estimated_heights,1)});
 test('metric grid and facade plan',()=>{assert.deepEqual(mapGrid(10,12,4),{floors:4,cols:4,margin:.15});const a=facadePlan(10,12,4,'office',false,true);assert.equal(a.cols,4);assert.equal(a.floors,4);assert.ok(a.w<=a.bay*.7+1e-9)});
 test('style preserves known facade tags',()=>{const i={style:'apartment',mat:'plaster',seed:3,colorIndex:0};assert.equal(mapFacade(i,{'building:material':'brick'},20,'downtown'),i);assert.equal(mapFacade(i,{},20,'downtown').style,'office');assert.equal(mapFacade(i,{},20,undefined),i)});
+
+import {readFileSync} from 'node:fs';
+test('Android export bridge accepts Generate Map file types',()=>{const s=readFileSync(new URL('../app/src/main/java/com/gametork/world/MainActivity.java',import.meta.url),'utf8');for(const x of ['mime.equals("text/plain")&&name.endsWith(".obj")','mime.equals("application/json")&&name.endsWith(".json")'])assert.ok(s.includes(x));});

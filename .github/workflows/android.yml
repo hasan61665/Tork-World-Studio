@@ -89,8 +89,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v0.15.0 >/dev/null 2>&1; then
-            gh release upload v0.15.0 Tork-World-Studio.apk --clobber
+          if gh release view v0.15.1 >/dev/null 2>&1; then
+            gh release upload v0.15.1 Tork-World-Studio.apk --clobber
           else
-            gh release create v0.15.0 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.15.0" --notes "Generate Map mobile mode: OSM context analysis, five facade presets, metric grid, saved projects, GLB/HTML/OBJ/JSON output. No on-device Stable Diffusion/LoRA. Device validation pending." --prerelease
+            gh release create v0.15.1 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.15.1" --notes "Generate Map mobile mode: OSM context analysis, five facade presets, metric grid, saved projects, GLB/HTML/OBJ/JSON output. No on-device Stable Diffusion/LoRA. Device validation pending." --prerelease
           fi
