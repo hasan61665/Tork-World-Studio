@@ -12,6 +12,8 @@ import android.widget.*;
 import android.graphics.Color;
 import java.util.HashSet;
 import java.util.Set;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 
 /** Remote content deliberately has no access to the local Tork JavaScript bridge. */
 public final class TerraneanActivity extends Activity {
@@ -43,9 +45,10 @@ public final class TerraneanActivity extends Activity {
   WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setGeolocationEnabled(false);s.setSupportMultipleWindows(false);s.setMediaPlaybackRequiresUserGesture(true);s.setUseWideViewPort(true);s.setLoadWithOverviewMode(true);
   CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
   web.setWebViewClient(new WebViewClient(){
+   @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){Uri u=r.getUrl();if(allowed(u)&&"/terranian/__tork_map".equals(u.getPath()))return TerranianMap.request(r);return null;}
    @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return !allowed(r.getUrl());}
    @Override public void onPageStarted(WebView v,String url,android.graphics.Bitmap icon){ready=false;failed=false;held.clear();status.setText("Terranian yükleniyor…");status.setVisibility(View.VISIBLE);}
-   @Override public void onPageFinished(WebView v,String url){if(!failed&&allowed(Uri.parse(url))){ready=true;status.setVisibility(View.GONE);}}
+   @Override public void onPageFinished(WebView v,String url){if(!failed&&allowed(Uri.parse(url))){ready=true;status.setVisibility(View.GONE);installMapAdapter();}}
    @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError e){if(r.isForMainFrame())error("Terranian açılamadı. Bağlantıyı kontrol edip Yenile veya Tarayıcı düğmesini kullan.");}
    @Override public void onReceivedHttpError(WebView v,WebResourceRequest r,WebResourceResponse e){if(r.isForMainFrame())error("Terranian sunucusu HTTP "+e.getStatusCode()+" döndürdü. Yenile veya Tarayıcı düğmesini kullan.");}
   });
@@ -56,6 +59,7 @@ public final class TerraneanActivity extends Activity {
   FrameLayout.LayoutParams overlay=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);overlay.setMargins(dp(10),0,dp(10),dp(8));area.addView(controls,overlay);controls.setVisibility(View.GONE);
   setContentView(root);load();
  }
+ void installMapAdapter(){try(InputStream in=getAssets().open("terranian-map.js"); ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1)out.write(buf,0,n);web.evaluateJavascript(new String(out.toByteArray(),StandardCharsets.UTF_8),null);}catch(IOException e){status.setText("Harita bağlantı eklentisi yüklenemedi.");status.setVisibility(View.VISIBLE);}}
  void error(String message){ready=false;failed=true;held.clear();status.setText(message);status.setVisibility(View.VISIBLE);}
  void load(){releaseAll();ready=false;failed=false;status.setVisibility(View.VISIBLE);status.setText("Terranian yükleniyor…");web.loadUrl(SITE);}
  Button keyButton(String title,String key){

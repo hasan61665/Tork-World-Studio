@@ -68,3 +68,7 @@ CI prebundles the pinned EZ-Tree ESM library before Node tests, avoiding extensi
 
 ## v0.14 — Terranian online mode
 Home > Terranian > Terranian’ı Aç opens the author's original GitHub Pages deployment at https://willjoe.github.io/terranian/ in a separate landscape WebView without the Tork JavaScript bridge. No upstream source or assets are bundled: the repository has no explicit redistribution license. Back/reload/browser controls and an optional touch arrow pad send keyboard events for the upstream driving mode; input integration needs real-device verification. Internet, upstream services and their API configuration remain required; upstream browser storage is separate from local Tork projects. No automatic import, offline guarantee, additional size/quality settings, or GLB/OBJ/HTML export for Terranian. Existing Tork generation/export remains unchanged.
+
+
+## v0.14.1 — Terranian map transport
+Android injects a small independent fetch adapter after the hosted page loads. Known Overpass POST tile requests are routed to a same-origin intercepted GET with numeric bounds only. Native Android builds a bounded read-only query, explicitly URL-encodes it, validates JSON and rejects partial/XML responses. Each upstream mirror is still tried sequentially by the original client. No upstream source copied and no Tork JavaScript bridge exposed. No guarantee when public servers are down; Tork real-map generation is offered separately. Hosted app changes may require adapter updates; live/device test pending.
