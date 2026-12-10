@@ -4,11 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild web/main.js --bundle --format=iife --target=es2020 --minify --outfile=app/src/main/assets/world.bundle.js",
+    "build": "esbuild web/main.js --bundle --format=iife --define:import.meta.env=\\\"{}\\\" --target=es2020 --minify --outfile=app/src/main/assets/world.bundle.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
-    "three": "0.170.0",
+    "three": "0.180.0",
     "clipper-lib": "6.4.2"
   },
   "devDependencies": {
