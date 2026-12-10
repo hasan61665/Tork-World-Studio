@@ -34,8 +34,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Use runner's preinstalled Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          MANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$MANAGER" ]; then MANAGER=$(find "$SDK/cmdline-tools" -name sdkmanager -type f | sort -V | tail -1); fi
+          "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -67,7 +72,7 @@ jobs:
         if: always()
         with:
           name: Vibe-offline-smoke
-          path: vibe-offline-smoke.png
+          path: vibe-android/vibe-offline-smoke.png
           if-no-files-found: ignore
       - name: Publish tested debug APK
         env:
