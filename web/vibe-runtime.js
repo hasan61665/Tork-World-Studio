@@ -55,8 +55,8 @@ export async function createVibeRuntime(host,play,o){
  function keyup(e){keys.delete(e.code)}
  function pause(on){paused=on;move={x:0,y:0};left=right=null;keys.clear();if(joy)joy.style.display='none';if(overlay)overlay.classList.toggle('open',on)}
  function removeCar(){if(visual){scene?.remove(visual.root);visual.dispose();visual=null}car=null;physics=null;acc=0}
- function setMode(m){if(stopped||loading||metro||!['walk','fly','drive'].includes(m))return;removeCar();if(m==='drive'){
-  if(w.blocked(x-ox,z-oz)){o.say('Araç için açık bir alana geç.');return}
+ function setMode(m){if(stopped||loading||metro||!['walk','fly','drive'].includes(m))return;removeCar();mode='walk';if(m==='drive'){
+  if(w.blocked(x-ox,z-oz)){o.say('Araç için açık bir alana geç.');pause(false);return}
   physics=world.createPhysics();visual=createCarVisual('sedan',{color:0x355d80});car=new VehicleController(visual.spec);car.reset(new T.Vector3(x-ox,w.h(x-ox,z-oz),z-oz),yaw,physics);scene.add(visual.root);
  }else if(m==='fly')flyY=Math.max(foot+8,w.h(x-ox,z-oz)+8);else foot=w.h(x-ox,z-oz);
  mode=m;pause(false)}
@@ -66,7 +66,7 @@ export async function createVibeRuntime(host,play,o){
  async function checkTile(){if(!play||loading||stopped||R<=p.radius)return;const [ix,iz]=tileAt(x,z),key=tileKey(ix,iz);if(key===activeKey||key===failedKey&&Date.now()<retryAt)return;loading=true;status('Yeni bölge yükleniyor…');let next;
   try{const area=await o.getArea(ix,iz,key);if(stopped)return;next=await build(area);if(stopped){release(next);return}const [nx,nz]=tileOffset(ix,iz);
    const lx=x-nx,lz=z-nz;if(mode!=='fly'&&next.w.blocked(lx,lz))throw Error('Yeni bölgedeki geçiş noktası kapalı');
-   const prev={world,scene},m=mode;removeCar();ox=nx;oz=nz;install(next);next=null;foot=w.h(lx,lz);if(m==='drive'){mode='walk';setMode('drive')}activeKey=key;failedKey='';status('');release(prev);
+   const prev={world,scene},m=mode;removeCar();ox=nx;oz=nz;install(next);next=null;foot=w.h(lx,lz);if(m==='drive'){mode='walk';loading=false;setMode('drive');loading=true}activeKey=key;failedKey='';status('');release(prev);
   }catch(e){if(next)release(next);if(!stopped){failedKey=key;retryAt=Date.now()+60000;status('Bölge yüklenemedi: '+e.message)}}finally{loading=false}}
  function loop(now){if(stopped)return;raf=requestAnimationFrame(loop);if(paused){last=now;return}if(now-frame<1000/(q==='high'?45:30)-1)return;const dt=Math.min(.05,(now-(last||now))/1000);last=frame=now;
   if(play&&!loading){const mx=move.x+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),my=move.y+(keys.has('KeyS')?1:0)-(keys.has('KeyW')?1:0),l=Math.max(1,Math.hypot(mx,my));
