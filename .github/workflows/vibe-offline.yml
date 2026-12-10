@@ -1,0 +1,76 @@
+name: Tork Vibe Offline APK
+on:
+  push:
+    branches: [vibe-offline-android]
+    paths:
+      - 'vibe-android/**'
+      - '.github/workflows/vibe-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch complete pinned Vibe source and sample assets
+        uses: actions/checkout@v4
+        with:
+          repository: BrandeisPatrick/web-engine
+          ref: 7275d186dbcba9829fcf87f246c09ebfb4eb1295
+          path: upstream-vibe
+          lfs: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install exact Three.js and browser test dependencies
+        run: npm install --prefix vibe-android --no-save --no-package-lock --no-audit --no-fund three@0.180.0 playwright@1.56.1
+      - name: Prepare fully local runtime
+        run: |
+          python3 vibe-android/prepare.py upstream-vibe vibe-android/node_modules/three
+          node --check vibe-android/verify-main.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build APK
+        run: gradle -p vibe-android/android :app:assembleDebug --no-daemon
+      - name: Verify packaged motor and texture files
+        run: |
+          APK=vibe-android/android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          python3 - "$APK" <<'PY'
+          import zipfile,sys
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for p in ('assets/index.html','assets/node_modules/three/build/three.module.js','assets/vendor/vibe-engine/src/world/MapWorld.js','assets/vendor/vibe-engine/src/physics/VehicleController.js','assets/vendor/vibe-engine/samples/public/nyc/textures/manifest.json','assets/vendor/vibe-engine/samples/public/nyc/textures-512/manifest.json'):
+                  assert z.getinfo(p).file_size>0,p
+          PY
+          cp "$APK" Tork-World-Studio-Vibe-Offline.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Tork-World-Studio-Vibe-Offline-APK
+          path: Tork-World-Studio-Vibe-Offline.apk
+          if-no-files-found: error
+      - name: Browser smoke test without external network requests
+        run: |
+          cd vibe-android
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8091 --bind 127.0.0.1 --directory android/app/src/main/assets >/tmp/vibe-http.log 2>&1 &
+          node smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Vibe-offline-smoke
+          path: vibe-offline-smoke.png
+          if-no-files-found: ignore
+      - name: Publish tested debug APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "vibe-offline-${GITHUB_SHA:0:8}" Tork-World-Studio-Vibe-Offline.apk --target "$GITHUB_SHA" --prerelease --title "Tork World Studio Vibe Offline – test" --notes "Local Vibe engine, Three.js and demo assets. Browser smoke tested without external requests; physical Android device validation pending. Installs separately from existing Tork World Studio."
