@@ -72,6 +72,107 @@ subprocess.run(['node','-e',helper+'''
  console.log('Camera-relative joystick direction regression: passed');
  '''],check=True)
 
+# Keep the native Vibe renderer, but use real multisample AA for alpha-tested leaves and facade edges.
+replace_once("antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true", "antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:true")
+replace_once("({dusuk:.85,orta:1,yuksek:1.25,ultra:1.5})[this.quality]", "({dusuk:1,orta:1.2,yuksek:1.5,ultra:1.8})[this.quality]")
+replace_once("new T.PerspectiveCamera(70,1,.2,7500)", "new T.PerspectiveCamera(70,1,.4,7500)")
+replace_once("manifestIds:true,ktx2:false,arrayKtx2:false", "manifestIds:true,ktx2:false,arrayKtx2:false,maxAnisotropy:high?16:8")
+replace_once("pbrSize:high?1024:512,streaming:", "pbrSize:high?1024:512,buildings:{lodDist:high?700:480,detailFloors:high?6:3,maxWindows:high?50000:22000},streaming:")
+replace_once("pixelRatio:this.pr,aa:'fxaa',gbuffer:false", "pixelRatio:this.pr,aa:this.quality==='dusuk'?'fxaa':'msaa',msaa:high?4:2,gbuffer:false")
+# Align roadside construction to Vibe's real road and sidewalk dimensions.
+replace_once("function __torkVibe_vshape(p,W){", '''function __torkVibe_fillFrontage(map,p,W){
+ const density=__torkVibe_vc(Number(p.buildingDensity)||0,0,100)/100;
+ if(!density)return 0;
+ const rng=__torkVibe_vrng((p.seed^0x5f37ac91)>>>0),cell=32;
+ const bbox=poly=>({minX:Math.min(...poly.map(q=>q[0])),maxX:Math.max(...poly.map(q=>q[0])),minZ:Math.min(...poly.map(q=>q[1])),maxZ:Math.max(...poly.map(q=>q[1]))});
+ const grow=(b,n)=>({minX:b.minX-n,maxX:b.maxX+n,minZ:b.minZ-n,maxZ:b.maxZ+n});
+ const overlaps=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
+ function index(){
+  const cells=new Map(),visit=(b,fn)=>{for(let i=Math.floor(b.minX/cell);i<=Math.floor(b.maxX/cell);i++)for(let j=Math.floor(b.minZ/cell);j<=Math.floor(b.maxZ/cell);j++)fn(i+":"+j)};
+  return {add(o){visit(o.box,k=>{if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o)})},query(b){let set=new Set();visit(b,k=>{for(const o of cells.get(k)||[])if(overlaps(b,o.box))set.add(o)});return set}};
+ }
+ const roads=index(),occupied=index(),protectedAreas=index(),segments=[];
+ for(const r of map.roads){
+  const st=W.roadStyle(r);
+  for(let i=1;i<r.p.length;i++){
+   const a=r.p[i-1],b=r.p[i],len=__torkVibe_vdist(a,b);if(len<.1)continue;
+   const clearance=st.hw+st.sidewalk+.7;
+   const seg={a,b,len,clearance,st,r,box:grow(bbox([a,b]),clearance+.02)};
+   roads.add(seg);if(!r.b&&!(r.ly||0)&&st.sidewalk>0&&!st.link)segments.push(seg);
+  }
+ }
+ // Preserve every park, pond, plaza, car park and pier as a designated area.
+ for(const k of ["parks","water","parking","plazas","piers"])for(const o of map[k]||[])if(o.p?.length>=3)protectedAreas.add({box:bbox(o.p),p:o.p});
+ const land=(x,z)=>!map.land.length||map.land.some(l=>__torkVibe_vinside(x,z,l.p));
+ function roadFree(poly){
+  const box=bbox(poly);
+  // Work in the building's own local axes so diagonal street-front plots need not use an oversized AABB.
+  const a=poly[0],b=poly[1],len=__torkVibe_vdist(a,b);if(len<.01)return false;
+  const ux=(b[0]-a[0])/len,uz=(b[1]-a[1])/len,local=q=>[(q[0]-a[0])*ux+(q[1]-a[1])*uz,-(q[0]-a[0])*uz+(q[1]-a[1])*ux];
+  const lb=bbox(poly.map(local));
+  for(const s of roads.query(box))if(__torkVibe_vsegment(local(s.a),local(s.b),grow(lb,s.clearance)))return false;
+  return true;
+ }
+ // Discard unsafe or duplicate footprints from scaled districts; this also removes overlapping surfaces.
+ const kept=[];
+ for(const b of map.buildings){
+  if(!b.p||b.p.length<3)continue;const box=grow(bbox(b.p),.25);
+  const pier=map.piers.some(l=>b.p.every(q=>__torkVibe_vinside(q[0],q[1],l.p)));
+  if((!pier&&!b.p.every(q=>land(q[0],q[1])))||!roadFree(b.p)||occupied.query(box).size)continue;
+  occupied.add({box});kept.push(b);
+ }
+ map.buildings=kept;
+ const small=map.size<1000,step=small?9:18,maxAdd=Math.min(6500,Math.ceil(segments.reduce((n,s)=>n+s.len,0)/step*2));
+ const style=p.cityType;
+ const heightCap=({kirsal:10,kasaba:18,avrupa:30,akdeniz:22,dagli:14,col:18,sanayi:15,ada:30,modern:65,amerikan:48,karma:36})[style]||28;
+ let added=0;
+ outer:for(const s of segments){
+  const ux=(s.b[0]-s.a[0])/s.len,uz=(s.b[1]-s.a[1])/s.len,nx=-uz,nz=ux;
+  const count=Math.max(1,Math.floor(s.len/step));
+  for(let i=0;i<count;i++)for(const side of [-1,1]){
+   if(added>=maxAdd)break outer;
+   if(rng()>Math.min(1,density*1.22))continue;
+   const pos=(i+.5)*s.len/count;
+   const width=Math.min(s.len/count-1.5,(small?6:12)+rng()*(small?2:4));
+   if(width<4)continue;
+   // Try a shallow house if the parcel is too narrow for a full-depth building.
+   for(const depth of small?[6,4.5]:[12,9,6]){
+    const setback=s.clearance+1.2+depth/2;
+    const x=s.a[0]+ux*pos+nx*side*setback,z=s.a[1]+uz*pos+nz*side*setback;
+    const poly=[[-width/2,-depth/2],[width/2,-depth/2],[width/2,depth/2],[-width/2,depth/2]].map(([u,v])=>[x+ux*u+nx*v,z+uz*u+nz*v]);
+    if(poly.some(q=>q[0]<map.bounds.minX+1||q[0]>map.bounds.maxX-1||q[1]<map.bounds.minZ+1||q[1]>map.bounds.maxZ-1||!land(q[0],q[1])))continue;
+    const box=grow(bbox(poly),.6);
+    if(occupied.query(box).size||protectedAreas.query(box).size||!roadFree(poly))continue;
+    const h=Math.round(Math.min(heightCap,5+rng()**1.8*(heightCap-5))*10)/10;
+    map.buildings.push({p:poly,h,lv:Math.max(1,Math.round(h/3)),t:style==='sanayi'?'industrial':h<10?'house':'apartments'});
+    occupied.add({box});added++;break;
+   }
+  }
+ }
+ // Avoid trees being generated in the new building footprints.
+ map.trees=(map.trees||[]).filter(q=>!occupied.query({minX:q[0]-.5,maxX:q[0]+.5,minZ:q[1]-.5,maxZ:q[1]+.5}).size);
+ return added;
+}
+function __torkVibe_vshape(p,W){''')
+# Apply after all roads (including connections) exist, so the final minimap and geometry use the same parcels.
+replace_once(" return map;\n}\nfunction __torkVibe_vheight", " __torkVibe_fillFrontage(map,p,W);\n return map;\n}\nfunction __torkVibe_vheight")
+# Unit exercise uses actual shipped source and a synthetic street, independent of the GPU.
+frontage=js[js.index('const __torkVibe_vc='):js.index('function __torkVibe_vshape(p,W){')]
+subprocess.run(['node','-e',frontage+'''
+ const assert=require('node:assert/strict');
+ const map={size:500,bounds:{minX:-250,maxX:250,minZ:-250,maxZ:250},
+  roads:[{p:[[-100,0],[100,0]],c:'residential'}],buildings:[],land:[],parks:[{p:[[-30,8],[30,8],[30,30],[-30,30]]}],water:[],parking:[],plazas:[],piers:[],trees:[]};
+ const W={roadStyle:()=>({hw:3,sidewalk:2.7,link:false})};
+ const n=__torkVibe_fillFrontage(map,{buildingDensity:100,seed:42,cityType:'kasaba'},W);
+ assert.ok(n>=15,'Street should gain buildings: '+n);
+ for(const b of map.buildings){
+  assert.ok(b.p.every(q=>Math.abs(q[1])>6.4));
+  assert.ok(!b.p.some(q=>q[0]>-30&&q[0]<30&&q[1]>8&&q[1]<30));
+ }
+ const zero={...map,buildings:[]};assert.equal(__torkVibe_fillFrontage(zero,{buildingDensity:0,seed:1},W),0);
+ console.log('Roadside parcel clearance regression: passed; added '+n+' buildings');
+ '''],check=True)
+
 # Let native Android rotate only the explorer; menu layout remains the supplied HTML's.
 shim='<script>if(window.TorkNative){window.Capacitor={Plugins:{ScreenOrientation:{lock:async()=>{window.TorkNative.landscape(true)},unlock:async()=>{window.TorkNative.landscape(false)}}}};}</script>'
 html=html.replace('</head>',shim+'</head>',1)
