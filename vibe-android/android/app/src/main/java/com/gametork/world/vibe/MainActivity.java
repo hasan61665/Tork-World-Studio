@@ -5,7 +5,9 @@ import android.content.pm.ActivityInfo;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.*;
-import androidx.webkit.WebViewAssetLoader;
+import java.io.InputStream;
+import java.io.IOException;
+import java.util.Locale;
 import java.io.ByteArrayInputStream;
 import java.util.Collections;
 public class MainActivity extends Activity {
@@ -20,11 +22,34 @@ public class MainActivity extends Activity {
   s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setMediaPlaybackRequiresUserGesture(true);
   s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
   web.setBackgroundColor(0xff0c121b);
-  WebViewAssetLoader loader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
   web.setWebViewClient(new WebViewClient(){
    @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
     if("https".equals(r.getUrl().getScheme())&&HOST.equals(r.getUrl().getHost())){
-     WebResourceResponse found=loader.shouldInterceptRequest(r.getUrl());if(found!=null)return found;
+     String path=r.getUrl().getPath();
+     if(path!=null&&path.startsWith("/assets/")&&!path.contains("..")&&!path.contains("\\")){
+      try{
+       String asset=path.substring(8),ext=asset.substring(asset.lastIndexOf('.')+1).toLowerCase(Locale.ROOT);
+       String mime;
+       switch(ext){
+        case "html": mime="text/html";break;
+        case "js": case "mjs": mime="text/javascript";break;
+        case "css": mime="text/css";break;
+        case "json": mime="application/json";break;
+        case "wasm": mime="application/wasm";break;
+        case "jpg": case "jpeg": mime="image/jpeg";break;
+        case "png": mime="image/png";break;
+        case "webp": mime="image/webp";break;
+        case "svg": mime="image/svg+xml";break;
+        case "glb": mime="model/gltf-binary";break;
+        case "gltf": mime="model/gltf+json";break;
+        case "ktx2": mime="image/ktx2";break;
+        default: mime="application/octet-stream";
+       }
+       InputStream stream=getAssets().open(asset);
+       String encoding=mime.startsWith("text/")||mime.equals("application/json")?"UTF-8":null;
+       return new WebResourceResponse(mime,encoding,200,"OK",Collections.singletonMap("Cache-Control","no-cache"),stream);
+      }catch(IOException ignored){}
+     }
     }
     return new WebResourceResponse("text/plain","UTF-8",404,"Not Found",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
    }
