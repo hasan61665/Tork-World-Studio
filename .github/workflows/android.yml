@@ -1,10 +1,10 @@
-name: Android APK
+name: Vibe Android test APK
 on:
   push:
-    branches: [main]
+    branches: [vibe-world-engine]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -14,6 +14,27 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      - name: Fetch pinned Vibe engine and licensed textures
+        uses: actions/checkout@v4
+        with:
+          repository: BrandeisPatrick/web-engine
+          ref: 7275d186dbcba9829fcf87f246c09ebfb4eb1295
+          path: vendor/vibe-engine
+          lfs: true
+      - name: Link engine and package local PBR assets
+        run: |
+          mkdir -p node_modules/@vibe app/src/main/assets/licenses
+          ln -s "$GITHUB_WORKSPACE/vendor/vibe-engine" node_modules/@vibe/engine
+          cp vendor/vibe-engine/LICENSE app/src/main/assets/licenses/vibe-engine.txt
+          cp vendor/vibe-engine/samples/public/nyc/CREDITS.md app/src/main/assets/licenses/vibe-assets.md
+          for folder in textures textures-512; do
+            test -f "vendor/vibe-engine/samples/public/nyc/$folder/manifest.json"
+            mkdir -p "app/src/main/assets/$folder"
+            cp -a "vendor/vibe-engine/samples/public/nyc/$folder/." "app/src/main/assets/$folder/"
+          done
+          node --check web/vibe-runtime.js
+          node --check web/main.js
+          node --test tests/vibe-map.test.js
       - name: Compile pinned City Seed WASM core
         run: |
           git init /tmp/city-seed
@@ -75,22 +96,15 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle :app:assembleDebug
-      - name: Verify offline renderer
+      - name: Verify local textures and offline renderer
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/world.bundle.js'
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/textures/manifest.json'
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/licenses/vibe-engine.txt'
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/licenses/citygenerator.txt'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify app/build/outputs/apk/debug/app-debug.apk
           cp app/build/outputs/apk/debug/app-debug.apk Tork-World-Studio.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Tork-World-Studio-APK
+          name: Tork-World-Studio-Vibe-TEST
           path: Tork-World-Studio.apk
-      - name: Publish test APK
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if gh release view v0.15.1 >/dev/null 2>&1; then
-            gh release upload v0.15.1 Tork-World-Studio.apk --clobber
-          else
-            gh release create v0.15.1 Tork-World-Studio.apk --target "$GITHUB_SHA" --title "Tork World Studio v0.15.1" --notes "Generate Map mobile mode: OSM context analysis, five facade presets, metric grid, saved projects, GLB/HTML/OBJ/JSON output. No on-device Stable Diffusion/LoRA. Device validation pending." --prerelease
-          fi
