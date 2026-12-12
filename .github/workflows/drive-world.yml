@@ -6,6 +6,7 @@ on:
       - 'web/**'
       - '.github/workflows/drive-world.yml'
       - 'package.json'
+      - 'scripts/prepare_drive_maps.py'
   workflow_dispatch:
 permissions:
   contents: write
@@ -48,6 +49,12 @@ jobs:
         run: |
           python -m pip install Pillow==11.3.0
           python scripts/prepare_photos.py
+      - uses: actions/cache@v4
+        with:
+          path: .drive-map-cache
+          key: tork-drive-real-osm-v1
+      - name: Download verified real map fallback
+        run: python scripts/prepare_drive_maps.py
       - name: Test and build standalone HTML
         run: |
           npm test
@@ -67,13 +74,34 @@ jobs:
         with:
           name: TorkDriveWorld-HTML5
           path: dist/TorkDriveWorld.html
+      - name: Prepare HTTPS hosting branch
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
+            git fetch origin gh-pages
+            git worktree add --detach /tmp/drive-pages origin/gh-pages
+          else
+            git worktree add --detach /tmp/drive-pages HEAD
+            git -C /tmp/drive-pages checkout --orphan gh-pages
+            git -C /tmp/drive-pages rm -rf .
+          fi
+          mkdir -p /tmp/drive-pages/drive-world
+          cp dist/TorkDriveWorld.html /tmp/drive-pages/drive-world/index.html
+          touch /tmp/drive-pages/.nojekyll
+          git -C /tmp/drive-pages add drive-world/index.html .nojekyll
+          if ! git -C /tmp/drive-pages diff --cached --quiet; then
+            git -C /tmp/drive-pages commit -m "Publish Tork Drive World web build"
+            git -C /tmp/drive-pages push origin HEAD:gh-pages
+          fi
       - name: Publish independent HTML preview release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="drive-world-html-v0.1.0"
+          TAG="drive-world-html-v0.2.0"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/TorkDriveWorld.html --clobber
           else
-            gh release create "$TAG" dist/TorkDriveWorld.html --target "$GITHUB_SHA" --title "Tork Drive World HTML5 v0.1.0" --notes "Independent real-map driving preview using Tork World Studio engine. Internet is required for map search and streaming. Browser and device performance validation pending. Does not contain proprietary Drive Your City engine." --prerelease
+            gh release create "$TAG" dist/TorkDriveWorld.html --target "$GITHUB_SHA" --title "Tork Drive World HTML5 v0.2.0" --notes "Real OSM snapshots for Paris and available additional cities; live map requests and manual Overpass JSON import. Internet required for uncached areas. Device validation pending." --prerelease
           fi
