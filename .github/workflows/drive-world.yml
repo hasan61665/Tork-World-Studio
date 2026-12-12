@@ -1,0 +1,79 @@
+name: Tork Drive World HTML5
+on:
+  push:
+    branches: [tork-drive-world-html]
+    paths:
+      - 'web/**'
+      - '.github/workflows/drive-world.yml'
+      - 'package.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  html:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - name: Compile pinned City Seed WASM
+        run: |
+          git init /tmp/city-seed
+          git -C /tmp/city-seed fetch --depth 1 https://github.com/BGLuis/city-seed.git e4e8eaf24e11f08f51f1fc80084d1aa06872bb18
+          git -C /tmp/city-seed checkout FETCH_HEAD
+          rustup toolchain install stable --profile minimal
+          rustup target add wasm32-unknown-unknown --toolchain stable
+          cd /tmp/city-seed
+          cargo +stable build --release -p city-ffi --target wasm32-unknown-unknown
+          cd "$GITHUB_WORKSPACE"
+          node scripts/embed-city-seed.mjs /tmp/city-seed/target/wasm32-unknown-unknown/release/city_ffi.wasm
+      - name: Prepare pinned tree renderer
+        run: |
+          mkdir -p vendor
+          git clone https://github.com/dgreenheck/ez-tree.git vendor/ez-tree
+          git -C vendor/ez-tree checkout --detach dcf309bd86bd521083d9c70f01f2de45fdc7c457
+          mkdir -p app/src/main/assets/licenses
+          cp vendor/ez-tree/LICENSE app/src/main/assets/licenses/ez-tree-engine.txt
+          npx esbuild vendor/ez-tree/src/lib/index.js --bundle --platform=neutral --format=esm --external:three --external:three/* --outfile=web/terrain-studio/ez-tree.generated.js
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: .photo-cache
+          key: tork-photo-textures-v1
+      - name: Embed photographic textures
+        run: |
+          python -m pip install Pillow==11.3.0
+          python scripts/prepare_photos.py
+      - name: Test and build standalone HTML
+        run: |
+          npm test
+          node --check web/drive-world.js
+          mkdir -p dist
+          npx esbuild web/drive-world.js --bundle --format=iife --target=es2020 --minify --legal-comments=inline --outfile=dist/drive.js
+          node --check dist/drive.js
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const paths=['node_modules/three/LICENSE','vendor/ez-tree/LICENSE',...fs.readdirSync('third_party').filter(n=>/license|credit|attribution/i.test(n)).map(n=>'third_party/'+n),...fs.readdirSync('node_modules/clipper-lib').filter(n=>/license/i.test(n)).map(n=>'node_modules/clipper-lib/'+n)];
+          const notices=paths.filter(p=>fs.existsSync(p)&&fs.statSync(p).isFile()).map(p=>p+'\n'+fs.readFileSync(p,'utf8')).join('\n\n');
+          const html='<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Tork Drive World</title></head><body><!-- '+notices.replaceAll('--','- -')+' --><script>'+fs.readFileSync('dist/drive.js','utf8').replace(/<\/script/gi,'<\\/script')+'</script></body></html>';
+          fs.writeFileSync('dist/TorkDriveWorld.html',html);
+          console.log('Standalone HTML bytes:',Buffer.byteLength(html));
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TorkDriveWorld-HTML5
+          path: dist/TorkDriveWorld.html
+      - name: Publish independent HTML preview release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="drive-world-html-v0.1.0"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/TorkDriveWorld.html --clobber
+          else
+            gh release create "$TAG" dist/TorkDriveWorld.html --target "$GITHUB_SHA" --title "Tork Drive World HTML5 v0.1.0" --notes "Independent real-map driving preview using Tork World Studio engine. Internet is required for map search and streaming. Browser and device performance validation pending. Does not contain proprietary Drive Your City engine." --prerelease
+          fi
